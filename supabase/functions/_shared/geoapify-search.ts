@@ -54,6 +54,17 @@ function normalize(s: unknown) {
     ? s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/\s+/g, " ")
     : "";
 }
+/** Compare only within the validated UF. Accommodate official renames and punctuation. */
+export function municipalityMatchKey(value:unknown,state:string){
+  const key=normalize(value).replace(/[^a-z0-9]+/g," ").trim();
+  const aliases:Record<string,string>={
+    "MG|barao de monte alto":"barao do monte alto",
+    "MT|santo antonio do leverger":"santo antonio de leverger",
+    "SE|gracho cardoso":"graccho cardoso",
+    "PI|olho dagua do piaui":"olho d agua do piaui",
+  };
+  return aliases[state.toUpperCase()+"|"+key]??key;
+}
 function str(v: unknown, max = 300): string | null {
   if (typeof v !== "string") return null;
   return v.trim().slice(0, max) || null;
@@ -69,8 +80,8 @@ function requiredLocation(city: string, state: string, candidate: Record<string,
   const code = normalize(candidate.state_code).replace(/^br-/, "");
   const stateName = findBrazilianState(state)?.name ?? "";
   const sameState = code === normalize(state) || normalize(candidate.state) === normalize(stateName);
-  const name = normalize(candidate.city ?? candidate.name);
-  return normalize(candidate.country_code) === "br" && sameState && name === normalize(city);
+  const name = municipalityMatchKey(candidate.city ?? candidate.name,state);
+  return normalize(candidate.country_code) === "br" && sameState && name === municipalityMatchKey(city,state);
 }
 async function jsonWithinTimeout(url: URL, timeout: number): Promise<{ ok: boolean; status: number; value: unknown }> {
   // URL includes the API key; NEVER log or return the URL.
@@ -90,7 +101,7 @@ async function jsonWithinTimeout(url: URL, timeout: number): Promise<{ ok: boole
 type ReserveGeoCredit=(operation:"geocode"|"places")=>Promise<boolean>;
 async function cityPlaceId(key: string, city: string, state: string,
   reserveCredit?: ReserveGeoCredit): Promise<string | null> {
-  const identity = normalize(city) + ":" + state.toUpperCase();
+  const identity = municipalityMatchKey(city,state) + ":" + state.toUpperCase();
   const cached = locationCache.get(identity);
   if (cached && cached.expires > Date.now()) return cached.id;
   const fullState = findBrazilianState(state)?.name;
@@ -130,7 +141,7 @@ function fromFeature(feature: GeoapifyPlace, city: string, state: string): Geoap
   if (p.country_code && normalize(p.country_code) !== "br") return null;
   const recState = normalize(p.state_code).replace(/^br-/, "");
   if (recState && recState !== normalize(state)) return null;
-  if (p.city && normalize(p.city) !== normalize(city)) return null;
+  if (p.city && municipalityMatchKey(p.city,state) !== municipalityMatchKey(city,state)) return null;
 
   const sourceId = str(p.place_id, 512) ??
     (typeof p.osm_id === "number" && typeof p.osm_type === "string"

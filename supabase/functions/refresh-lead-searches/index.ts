@@ -2,10 +2,11 @@ import { selectInternalSupabaseCredential } from "../_shared/internal-supabase-c
 import { approvedExternalPlacesDailyCap } from "../_shared/external-provider-approval.ts";
 import { searchGeoapifyFirst } from "../_shared/geoapify-search.ts";
 import { geoapifyCategoryForSegment } from "../_shared/geoapify-niche-categories.ts";
+import { mergePersonalRefreshSample } from "../_shared/personal-refresh-cache.ts";
 
 const url = Deno.env.get("SUPABASE_URL")?.replace(/\/$/,"");
 const credential = selectInternalSupabaseCredential(Deno.env.get("SUPABASE_SECRET_KEYS"),Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"));
-type Row={user_id:string;location_key:string;segment:string;city:string;state:string;checked_at:string;auto_refresh_attempt_at:string;results:unknown};
+type Row={user_id:string;location_key:string;segment:string;city:string;state:string;checked_at:string;auto_refresh_attempt_at:string;results:unknown;page_count:number};
 const reply=(value:unknown,status=200)=>Response.json(value,{status,headers:{"Cache-Control":"no-store"}});
 async function rest(path:string,init:RequestInit={}){
   if(!url||!credential)throw Error("backend_not_configured");
@@ -63,12 +64,14 @@ Deno.serve(async request=>{
         await patch(row,{auto_refresh_status:"failed"});
         return reply({ok:false,reason:geo.reason},503);
       }
-      const previous=new Set((Array.isArray(row.results)?row.results:[]).filter(x=>x?.source==="geoapify"&&typeof x.placeId==="string").map(x=>x.placeId));
-      const newCount=previous.size>0?geo.results.filter(x=>!previous.has(x.placeId)).length:null;
+      const merged=mergePersonalRefreshSample(row.results,geo.results);
       const now=new Date().toISOString();
-      const updated=await patch(row,{results:geo.results,next_page_token:geo.nextPageToken,page_count:1,checked_at:now,updated_at:now,
-        auto_refresh_at:now,auto_refresh_status:"ok",auto_refresh_new_count:newCount});
-      return reply({ok:true,processed:1,updated,results:geo.results.length,newInSample:newCount});
+      const updated=await patch(row,{results:merged.results,
+        next_page_token:merged.hadPrevious?null:geo.nextPageToken,
+        page_count:merged.hadPrevious?Math.max(1,row.page_count||1):1,
+        checked_at:now,updated_at:now,auto_refresh_at:now,auto_refresh_status:"ok",
+        auto_refresh_new_count:merged.newInSample});
+      return reply({ok:true,processed:1,updated,results:merged.results.length,newInSample:merged.newInSample});
     }
     return reply({ok:true,processed:0,unsupportedSkipped:10});
   }catch{return reply({ok:false,reason:"refresh_failed"},500)}

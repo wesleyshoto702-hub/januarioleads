@@ -1,6 +1,6 @@
 import { SEGMENT_GROUPS } from "./niche-catalog.ts";
 import { GEOAPIFY_CATEGORIES, geoapifyCategoryForSegment, validateGeoapifyCoverage } from "./geoapify-niche-categories.ts";
-import { needsGoogleSupplement, searchGeoapifyFirst } from "./geoapify-search.ts";
+import { municipalityMatchKey, needsGoogleSupplement, searchGeoapifyFirst } from "./geoapify-search.ts";
 
 function assert(value: unknown, message: string): asserts value {
   if (!value) throw new Error(message);
@@ -113,4 +113,11 @@ Deno.test("municipality is geocoded before category search and records are sourc
   }finally{
     globalThis.fetch=original;
   }
+});
+
+Deno.test("municipality names accept known official aliases, not other cities",()=>{
+ assert(municipalityMatchKey("Barão de Monte Alto","MG")===municipalityMatchKey("Barão do Monte Alto","MG"),"MG rename");
+ assert(municipalityMatchKey("Olho D’Água do Piauí","PI")===municipalityMatchKey("Olho Dagua do Piauí","PI"),"PI punctuation");
+ assert(municipalityMatchKey("Gracho Cardoso","SE")===municipalityMatchKey("Graccho Cardoso","SE"),"SE rename");
+ assert(municipalityMatchKey("Lavras","MG")!==municipalityMatchKey("Varginha","MG"),"No broadening");
 });

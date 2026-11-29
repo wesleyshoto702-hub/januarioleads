@@ -26,7 +26,9 @@ export type ExistingLeadIdentity = {
 export function normalizeBrazilianPhone(value: string | null | undefined) {
   let digits = (value ?? "").replace(/\D/g, "");
   digits = digits.replace(/^0+/, "");
-  if (digits && !digits.startsWith("55")) digits = "55" + digits;
+  // A local number in DDD 55 also starts with 55; use length to distinguish it from country code.
+  if (digits.length === 10 || digits.length === 11) digits = "55" + digits;
+  else if (digits && !digits.startsWith("55")) digits = "55" + digits;
   return digits;
 }
 
