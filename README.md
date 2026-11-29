@@ -50,6 +50,8 @@ proteção sem corrigir a falha.
 
 ## Busca de empresas no Brasil
 
+Modo pessoal: Geoapify é a primeira fonte de busca ao vivo e Google Places complementa resultados insuficientes, com cotas de uso. Overture permanece arquivado no Supabase, sem consultas na busca ativa. Leads cadastrados e histórico não são apagados.
+
 A área **Buscar leads** usa **Google Places API (New)** por meio da Supabase Edge Function `search-places`.
 
 Fluxo:

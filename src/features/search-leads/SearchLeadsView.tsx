@@ -159,8 +159,8 @@ function loadSearchLeadsSession(): SearchLeadsSession | null {
 
     return {
       ...saved,
-      results:onlyOpenSourceSearchResults(saved.results),
-      nextPageToken:safeOpenContinuationToken(saved.nextPageToken),
+      results:onlyOpenSourceSearchResults(saved.results).filter(item=>item.source==="geoapify"),
+      nextPageToken:saved.nextPageToken?.startsWith("geoapify:") ? safeOpenContinuationToken(saved.nextPageToken) : null,
     } as SearchLeadsSession;
   } catch {
     return null;
@@ -425,7 +425,7 @@ export function SearchLeadsView({
         // Refresh recents without replacing the user's current prospecting session.
         if (hasActiveSearchRef.current) return;
 
-        const latest = samples.find((sample) => sample.results.length > 0);
+        const latest = samples.map(sample=>({...sample,results:sample.results.filter(item=>item.source==="geoapify"),nextPageToken:sample.nextPageToken?.startsWith("geoapify:") ? sample.nextPageToken : null})).find(sample=>sample.results.length>0);
         if (!latest) return;
 
         const state = normalizeBrazilianStateCode(latest.state);
@@ -716,12 +716,7 @@ export function SearchLeadsView({
       city: location.city,
       state: location.state,
       ...(pageToken ? { pageToken } : {}),
-    }, searchMetricsRef.current.observe, (local) => {
-      if (!append && searchRequestGateRef.current.isCurrent(requestId)) {
-        setResults(local.results);
-        setProviderNotice("Resultados Overture disponíveis. Consultando fontes complementares...");
-      }
-    }), 35_000);
+    }, searchMetricsRef.current.observe), 35_000);
 
     // Out-of-order network responses must not overwrite the latest search.
     if (!searchRequestGateRef.current.isCurrent(requestId)) return;
@@ -735,7 +730,7 @@ export function SearchLeadsView({
         ).catch(() => null);
 
         if (!searchRequestGateRef.current.isCurrent(requestId)) return;
-        const eligible = eligibleQuotaCache(cached,location,segment);
+        const eligible = eligibleQuotaCache(cached ? {...cached,results:cached.results.filter(item=>item.source==="geoapify")} : null,location,segment);
         if (eligible) {
           const checkedAt = new Intl.DateTimeFormat("pt-BR", {
             dateStyle: "short",
@@ -770,14 +765,14 @@ export function SearchLeadsView({
 
     const uniqueResults=mergeSearchPageResults(
       append ? results : [],
-      response.results,
+      response.results.filter(item=>item.source==="geoapify" || item.source==="google_places"),
     );
 
     setResults(uniqueResults);
     setSearchNotice("");
     setProviderNotice(response.providerNotice ?? "");
     try {
-      storeRecentBusinessSearch(segment,response.results.filter(item=>(item.source==="overture" || item.source==="geoapify")),{
+      storeRecentBusinessSearch(segment,response.results.filter(item=>item.source==="geoapify"),{
         city: location.city,
         state: location.state,
         append,
@@ -1262,7 +1257,7 @@ export function SearchLeadsView({
         <div className="search-state" role="status" aria-live="polite">
           <Search size={20} />
           <strong>Buscando empresas em {resultsLocation.city}...</strong>
-          <p>Consultando Overture e, quando necessário, as fontes complementares. Os resultados disponíveis aparecem nesta tela.</p>
+          <p>Consultando Geoapify e Google Places. Os resultados disponíveis aparecem nesta tela.</p>
         </div>
       )}
       {error && (

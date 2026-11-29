@@ -22,14 +22,14 @@ export async function handleSearchProxy(request: Request, fetcher: typeof fetch 
     if(!payload || typeof payload!=="object" || Array.isArray(payload))
       return fail(400,"INVALID_REQUEST","Solicitação inválida.");
     const input=payload as Record<string,unknown>;
-    if(typeof input.segment!=="string" || typeof input.city!=="string" || typeof input.state!=="string" ||
-       (input.pageToken!==undefined && typeof input.pageToken!=="string"))
+    if(typeof input["segment"]!=="string" || typeof input["city"]!=="string" || typeof input["state"]!=="string" ||
+       (input["pageToken"]!==undefined && typeof input["pageToken"]!=="string"))
       return fail(400,"INVALID_REQUEST","Informe nicho, cidade e UF.");
     // Accept only segment-search fields, never other Edge Function modes.
     const upstream=await fetcher(UPSTREAM,{method:"POST",redirect:"error",
       headers:{apikey:key,Authorization:token,"Content-Type":"application/json"},
-      body:JSON.stringify({segment:input.segment,city:input.city,state:input.state,
-        ...(typeof input.pageToken==="string"?{pageToken:input.pageToken}:{})}),
+      body:JSON.stringify({segment:input["segment"],city:input["city"],state:input["state"],
+        ...(typeof input["pageToken"]==="string"?{pageToken:input["pageToken"]}:{})}),
       signal:AbortSignal.timeout(27000)});
     const data=await upstream.text();
     if(!upstream.headers.get("content-type")?.includes("application/json"))

@@ -1,5 +1,5 @@
 import type { BusinessSearchResponse } from "./types";
-import { requestSearchBusinesses, requestOvertureFallback } from "./search-businesses-http";
+import { requestSearchBusinesses } from "./search-businesses-http";
 import type { SearchHttpObservation } from "./search-metrics";
 import { getAccessToken, getFreshRequestAccessToken } from "../../lib/auth";
 import type { SearchLocation } from "./search-location";
@@ -22,12 +22,9 @@ function getSupabaseConfig() {
   const publishableKey =
     import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"]?.trim() || PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
-  const production = url.replace(/\/$/, "") === "https://czkazbianiflhldenhcj.supabase.co";
   return {
     functionUrl: `${url.replace(/\/$/, "")}/functions/v1/search-places`,
     publishableKey,
-    fallbackUrl: production && !USE_HTTPONLY_SESSION
-      ? `${url.replace(/\/$/, "")}/rest/v1/rpc/search_overture_fallback` : null,
   };
 }
 
@@ -55,7 +52,6 @@ async function getSearchAccessToken(): Promise<string | null> {
 export async function searchBusinesses(
   input: SearchBusinessesInput,
   onObservation?: (event:SearchHttpObservation)=>void,
-  onLocalResults?: (response: Extract<BusinessSearchResponse,{ok:true}>)=>void,
 ): Promise<BusinessSearchResponse> {
   const config = getSupabaseConfig();
 
@@ -69,34 +65,14 @@ export async function searchBusinesses(
 
   try {
     const accessToken=await getSearchAccessToken();
-    const fallbackAllowed = Boolean(config.fallbackUrl && accessToken && !input.pageToken);
-    // Read local Overture first; do not hold visible results behind a
-    // potentially slow external provider. Both paths enforce server auth.
-    const local = fallbackAllowed && config.fallbackUrl && accessToken
-      ? await requestOvertureFallback(input,{
-          fetcher:browserFetch, endpoint:config.fallbackUrl,
-          publishableKey:config.publishableKey, accessToken,
-        })
-      : null;
-    if (local?.ok && local.results.length > 0) {
-      onLocalResults?.(local);
-    }
-    const response = await requestSearchBusinesses(input,{
+    return requestSearchBusinesses(input,{
       fetcher:browserFetch,
       endpoint:config.functionUrl,
       publishableKey:config.publishableKey,
       accessToken,
-      requestTimeoutMs: 20_000,
+      requestTimeoutMs: 25_000,
       ...(onObservation ? {onObservation} : {}),
     });
-    if (!fallbackAllowed || !config.fallbackUrl || !accessToken ||
-        (response.ok && response.results.length > 0) ||
-        (!response.ok && ["AUTH_REQUIRED","FORBIDDEN","INVALID_REQUEST"].includes(response.code))) {
-      return response;
-    }
-    return local?.ok && local.results.length > 0
-      ? {...local,providerNotice:"Exibindo empresas da base Overture. A consulta complementar não retornou resultados nesta tentativa."}
-      : response;
   }catch(error){
     if(error instanceof Error && error.message==="AUTH_TIMEOUT") return {
       ok:false,code:"AUTH_REQUIRED",

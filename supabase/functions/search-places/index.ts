@@ -6,7 +6,6 @@ import {
 import { runReservedExternalCall } from "../_shared/external-provider-execution.ts";
 import { selectInternalSupabaseCredential } from "../_shared/internal-supabase-credential.ts";
 import type { OpeningHoursSnapshot } from "../_shared/open-now.ts";
-import { searchOverture, type OvertureBusiness } from "../_shared/overture-search.ts";
 import { parseSearchContinuation } from "../_shared/search-continuation.ts";
 import { providerInstagramCandidate, type PublicInstagramCandidate } from "../_shared/public-instagram-candidate.ts";
 import {
@@ -1091,40 +1090,12 @@ async function runSegmentSearch(
       provider: "google_places",
     });
   }
+  // Overture stays in the database as an archive. No live query or
+  // continuation may read it in the personal prospecting flow.
   if (continuation.kind === "overture") {
-    const overturePage = await searchOverture({
-      city: location.city, state: location.state, segment,
-      offset: continuation.offset,
-    },adminRest);
-    if (!overturePage.ok) {
-      return failure("REQUEST_FAILED", "Os dados Overture não estão disponíveis agora.", 503);
-    }
-    return json({
-      ok: true, results: overturePage.results,
-      nextPageToken: overturePage.nextPageToken,
-      provider: "overture",
-    });
+    return failure("INVALID_REQUEST", "Esta página é de uma fonte arquivada. Inicie uma nova busca.", 400);
   }
 
-  const overtureFetched = continuation.kind === "geoapify"
-    ? null : await searchOverture({
-      city: location.city, state: location.state, segment,
-    },adminRest);
-  const overture = overtureFetched?.ok ? overtureFetched :
-    {ok:false as const,results:[] as OvertureBusiness[],nextPageToken:null};
-  // Ten usable open-data leads are enough for the initial page: do not
-  // spend Geoapify credits just to reach an arbitrary 15-result threshold.
-  // Contact quality remains mandatory; poor results still fall back.
-  // For site prospecting, an all-with-website sample is insufficient even
-  // if it has plenty of phone numbers; include at least 2 site-unknown leads.
-  const noSiteOverture = overture.results.filter(row => !row.website).length;
-  if (overture.ok && overture.results.length >= 10 &&
-      noSiteOverture >= 2 && !needsGoogleSupplement(overture.results)) {
-    return json({
-      ok: true, results: overture.results,
-      nextPageToken: overture.nextPageToken, provider: "overture",
-    });
-  }
   const offset = continuation.kind === "geoapify" ? continuation.offset : 0;
   if (!Number.isInteger(offset) || offset < 0 || offset > 80 || offset % 20 !== 0) {
     return failure("INVALID_REQUEST","Token da pesquisa Geoapify inválido.",400);
@@ -1151,77 +1122,39 @@ async function runSegmentSearch(
     });
   }
 
-  const openResults = mergeProviderResults(
-    overture.ok ? overture.results : [],
-    geo.ok ? geo.results : [],
-  );
-  if (openResults.length > 0 && !needsGoogleSupplement(openResults)) {
-    return json({
-      ok: true, results: openResults,
-      nextPageToken: overture.nextPageToken ?? (geo.ok ? geo.nextPageToken : null),
-      provider: overture.results.length > 0 && geo.ok && geo.results.length > 0
-        ? "mixed" : overture.results.length > 0 ? "overture" : "geoapify",
-    });
+  const openResults = geo.ok ? geo.results : [];
+  const geoPage = geo.ok ? geo.nextPageToken : null;
+  // Geoapify first; Google Places fills gaps in coverage or contact quality.
+  // Never use the archived Overture table to mask provider errors.
+  if (geo.ok && !needsGoogleSupplement(openResults)) {
+    return json({ok:true,results:openResults,nextPageToken:geoPage,provider:"geoapify"});
   }
-  if (geo.ok && !needsGoogleSupplement(geo.results)) {
-    return json({
-      ok: true,
-      results: openResults,
-      nextPageToken: overture.nextPageToken ?? geo.nextPageToken,
-      provider: openResults.length > geo.results.length ? "mixed" : "geoapify",
-    });
-  }
-  // Google is optional only when credentials or budget are unavailable.
-  // Each paid request reserves a SKU-specific monthly project slot atomically.
   const googleAllowed = Boolean(googleApiKey?.trim()) && externalSearchDailyCap("google_places",true)>0;
   if (!googleAllowed) {
-    if (openResults.length) {
-      return json({
-        ok: true, results: openResults,
-        nextPageToken: overture.nextPageToken ?? (geo.ok ? geo.nextPageToken : null),
-        provider: overture.results.length && geo.ok && geo.results.length
-          ? "mixed" : overture.results.length ? "overture" : "geoapify",
-      });
-    }
-    // A missing/failed Overture table is not a genuine zero-result search.
-    // Never suggest that no companies exist when the configured source failed.
-    // Do not activate paid providers to mask a backend configuration issue.
-    if (!overture.ok && !geo.ok) {
-      return failure(
-        "REQUEST_FAILED",
-        "A base de empresas Overture está indisponível neste ambiente. A consulta não foi concluída; verifique a configuração do banco.",
-        503,
-      );
-    }
-    return json({
-      ok: true, results: [], nextPageToken: null, provider: "overture",
-      providerNotice: "Nenhum resultado nos dados abertos disponíveis. A consulta Google está desativada ou atingiu o limite de segurança.",
+    if (geo.ok) return json({
+      ok:true,results:openResults,nextPageToken:geoPage,provider:"geoapify",
+      providerNotice:"Consulta Google indisponível ou desativada pelo controle de custos.",
     });
+    return failure("NOT_CONFIGURED",
+      "Geoapify não retornou uma consulta válida e Google Places está desativado ou sem configuração. Verifique as chaves e limites dos provedores.",503);
   }
-  // Fallback to Google only for insufficient useful results.
-  const searched = await textSearch(googleApiKey!, query, 20,undefined,userId,true)
-    .catch(() => ({ ok: false as const, response: failure("REQUEST_FAILED",
-      "A consulta complementar Google não respondeu a tempo.", 503) }));
+  const searched = await textSearch(googleApiKey!,query,20,undefined,userId,true)
+    .catch(() => ({ok:false as const,response:failure("REQUEST_FAILED",
+      "A consulta Google Places não respondeu a tempo.",503)}));
   if (!searched.ok) {
-    if (openResults.length) {
-      return json({
-        ok: true, results: openResults,
-        nextPageToken: overture.nextPageToken ?? (geo.ok ? geo.nextPageToken : null),
-        provider: overture.results.length ? "overture" : "geoapify",
-        providerNotice: "Algumas informações complementares estão temporariamente indisponíveis; exibimos os resultados encontrados.",
-      });
-    }
+    if (openResults.length) return json({
+      ok:true,results:openResults,nextPageToken:geoPage,provider:"geoapify",
+      providerNotice:"Google Places está temporariamente indisponível; exibimos os resultados Geoapify.",
+    });
     return searched.response;
   }
-  const filteredGoogle = searched.results.filter(b=>
-    locationMatches(b,location.city,location.state));
-  const results = mergeProviderResults(openResults, filteredGoogle);
-  const provider = openResults.length > 0 ? "mixed" : "google_places";
+  const filteredGoogle = searched.results.filter(b=>locationMatches(b,location.city,location.state));
+  const results = mergeProviderResults(openResults,filteredGoogle);
+  const provider = openResults.length > 0 && filteredGoogle.length > 0
+    ? "mixed" : openResults.length > 0 ? "geoapify" : "google_places";
   return json({
-    ok: true, results,
-    nextPageToken: overture.nextPageToken ??
-      (geo.ok ? geo.nextPageToken : null) ??
-      (searched.nextPageToken ? "google:" + searched.nextPageToken : null),
+    ok:true,results,
+    nextPageToken: (searched.nextPageToken ? "google:" + searched.nextPageToken : null) ?? geoPage,
     provider,
   });
 }
