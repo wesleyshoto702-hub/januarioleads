@@ -1,17 +1,11 @@
 import {
-  ArrowRight,
   BadgeCheck,
   Ban,
-  CircleDollarSign,
   Clock3,
   Send,
-  Target,
   UsersRound,
 } from "lucide-react";
 import type { PersistedLead } from "../../features/leads/remote-leads";
-import type { OpportunityRecord } from "../../features/opportunities/types";
-import { formatCurrency, type LeadPayment } from "../../features/lead-finance/finance";
-import { CommercialReports } from "../../features/analytics/CommercialReports";
 import { ProspectingInsights } from "../../features/analytics/ProspectingInsights";
 import type { NextActionType } from "../../features/next-actions/types";
 import { DailyProspectingQueue } from "../../features/next-actions/DailyProspectingQueue";
@@ -29,14 +23,6 @@ type Counts = {
   rejected: number;
 };
 
-type FinancialOverview = {
-  receivedThisMonth: number;
-  receivable: number;
-  paidProjects: number;
-  partialProjects: number;
-  pendingProjects: number;
-};
-
 function formatRelativeDate(value: string) {
   const timestamp = new Date(value).getTime();
   if (!Number.isFinite(timestamp)) return "Data indisponível";
@@ -52,16 +38,9 @@ function formatRelativeDate(value: string) {
 
 export function DashboardView({
   counts,
-  financialOverview,
-  financeLoaded,
-  financeError,
-  payments,
   leads,
   remoteReady,
   remoteError,
-  opportunities,
-  opportunitiesLoading,
-  opportunitiesError,
   onOpenLead,
   onNavigate,
   onShowTodayActions,
@@ -69,16 +48,9 @@ export function DashboardView({
   onCompleteAction,
 }: {
   counts: Counts;
-  financialOverview: FinancialOverview;
-  financeLoaded: boolean;
-  financeError: string;
-  payments: LeadPayment[];
   leads: PersistedLead[];
   remoteReady: boolean;
   remoteError: string;
-  opportunities: OpportunityRecord[];
-  opportunitiesLoading: boolean;
-  opportunitiesError: string;
   onOpenLead: (lead: PersistedLead) => void;
   onNavigate: (view: AppView) => void;
   onShowTodayActions: () => void;
@@ -91,17 +63,12 @@ export function DashboardView({
   const recentLeads = [...leads]
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, 7);
-  const topOpportunities = [...opportunities]
-    .filter((item) => !item.stale)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 3);
-
   return (
     <section className="dashboard-view saas-page">
       <PageHeader
         eyebrow="CENTRAL DE OPERAÇÕES"
         title="Dashboard"
-        description="Sua operação comercial em um só lugar: leads, próximos passos e resultados."
+        description="Acompanhe seus leads, próximos contatos e resultados de prospecção."
         actions={
           <div className={remoteReady ? "saas-sync-pill active" : "saas-sync-pill"}>
             <BadgeCheck size={13} aria-hidden="true" />
@@ -133,9 +100,6 @@ export function DashboardView({
               <span>PERFORMANCE COMERCIAL</span>
               <strong>Conversão dos contatos trabalhados</strong>
             </div>
-            <a className="commercial-report-jump" href="#commercial-reports-title">
-              Ver relatórios <ArrowRight size={14} aria-hidden="true" />
-            </a>
           </div>
           <div className="dashboard-conversion">
             <strong>{conversion === null ? "—" : <><AnimatedNumber value={conversion} />%</>}</strong>
@@ -152,50 +116,7 @@ export function DashboardView({
 
         <ProspectingInsights leads={leads} onViewLeads={() => onNavigate("leads")} />
 
-        <section className="dashboard-panel dashboard-financial">
-          <div className="dashboard-panel-heading">
-            <div>
-              <span>FINANCEIRO</span>
-              <strong>Resumo atual</strong>
-            </div>
-            <button type="button" onClick={() => onNavigate("finance")}>
-              Ver financeiro <ArrowRight size={14} />
-            </button>
-          </div>
-          {financeLoaded ? (
-            <div className="dashboard-finance-grid">
-              <div>
-                <span>Recebido no mês</span>
-                <strong>{formatCurrency(financialOverview.receivedThisMonth)}</strong>
-              </div>
-              <div>
-                <span>A receber</span>
-                <strong>{formatCurrency(financialOverview.receivable)}</strong>
-              </div>
-              <div>
-                <span>Projetos pagos</span>
-                <strong>{financialOverview.paidProjects}</strong>
-              </div>
-              <div>
-                <span>Parciais</span>
-                <strong>{financialOverview.partialProjects}</strong>
-              </div>
-            </div>
-          ) : (
-            <p className="dashboard-panel-empty">
-              {financeError || "Carregando dados financeiros..."}
-            </p>
-          )}
-        </section>
       </div>
-
-      <CommercialReports
-        leads={leads}
-        payments={payments}
-        financeLoaded={financeLoaded}
-        financeError={financeError}
-        onViewLeads={() => onNavigate("leads")}
-      />
 
       <div className="dashboard-columns">
         <section className="dashboard-panel dashboard-updates">
@@ -231,60 +152,7 @@ export function DashboardView({
           )}
         </section>
 
-        <section className="dashboard-panel dashboard-opportunities">
-          <div className="dashboard-panel-heading">
-            <div>
-              <span>OPORTUNIDADES</span>
-              <strong>Maiores índices observados</strong>
-            </div>
-            <button type="button" onClick={() => onNavigate("opportunities")}>
-              Ver todas <ArrowRight size={14} />
-            </button>
-          </div>
-
-          {opportunitiesLoading ? (
-            <p className="dashboard-panel-empty">Carregando amostras existentes...</p>
-          ) : opportunitiesError ? (
-            <p className="dashboard-panel-empty">{opportunitiesError}</p>
-          ) : topOpportunities.length === 0 ? (
-            <div className="dashboard-opportunity-empty">
-              <Target size={18} />
-              <p>
-                Ainda não existem amostras suficientes para destacar oportunidades aqui.
-              </p>
-              <button type="button" onClick={() => onNavigate("search")}>
-                Buscar leads
-              </button>
-            </div>
-          ) : (
-            <div className="dashboard-opportunity-list">
-              {topOpportunities.map((item, index) => (
-                <button
-                  type="button"
-                  key={item.key}
-                  onClick={() => onNavigate("opportunities")}
-                >
-                  <span>{String(index + 1).padStart(2, "0")}</span>
-                  <div>
-                    <strong>{item.segment}</strong>
-                    <small>{item.city} · {item.state}</small>
-                  </div>
-                  <b>{item.score}</b>
-                </button>
-              ))}
-            </div>
-          )}
-        </section>
       </div>
-
-      {financeLoaded && financialOverview.receivedThisMonth > 0 && (
-        <div className="dashboard-bottom-note">
-          <CircleDollarSign size={15} />
-          <span>
-            Recebimentos deste mês são calculados diretamente dos pagamentos registrados.
-          </span>
-        </div>
-      )}
     </section>
   );
 }

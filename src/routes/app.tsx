@@ -32,14 +32,6 @@ import type { BusinessPresence, InstagramSource } from "../features/business-pre
 import { LeadEnrichmentModal } from "../features/lead-enrichment/LeadEnrichmentModal";
 import { createLeadActivity } from "../features/lead-activities/lead-activities";
 import type { LeadActivityType } from "../features/lead-activities/types";
-import {
-  fetchLeadPayments,
-  monthKey,
-  summarizeLeadFinance,
-  type FinancialStatus,
-  type LeadFinanceSummary,
-  type LeadPayment,
-} from "../features/lead-finance/finance";
 import { ChanceBadge } from "../features/lead-chance/ChanceBadge";
 import {
   LeadActionSummary,
@@ -75,13 +67,9 @@ import {
 } from "../features/messages/message-templates";
 
 
-import { loadOpportunityData } from "../features/opportunities/opportunity-data";
-import type { OpportunityRecord } from "../features/opportunities/types";
 import { AppShell, type AppView } from "../components/app-shell/AppShell";
 import { HeaderLightTrails } from "../components/app-shell/HeaderLightTrails";
 import { DashboardView } from "../components/dashboard/DashboardView";
-import { GoalsPanel } from "../features/commercial-expansion/GoalsPanel";
-import { CommercialCloudGate } from "../features/commercial-expansion/CommercialCloudGate";
 
 import {
   BusinessDetailsModal,
@@ -112,38 +100,6 @@ import { normalizeLocationText } from "../lib/location";
 const ProspectingInformationView = lazy(() =>
   import("../features/search-leads/ProspectingInformationView").then((module) => ({
     default: module.ProspectingInformationView,
-  })),
-);
-const OpportunityView = lazy(() =>
-  import("../features/opportunities/OpportunityView").then((module) => ({
-    default: module.OpportunityView,
-  })),
-);
-const DigitalPresenceView = lazy(() =>
-  import("../features/digital-presence/DigitalPresenceView").then((module) => ({
-    default: module.DigitalPresenceView,
-  })),
-);
-const ProposalsView = lazy(() =>
-  import("../features/proposals/ProposalsView").then((module) => ({
-    default: module.ProposalsView,
-  })),
-);
-const CampaignsView = lazy(() =>
-  import("../features/commercial-expansion/CampaignsView").then((module) => ({default:module.CampaignsView})),
-);
-const SequencesView = lazy(() =>
-  import("../features/commercial-expansion/SequencesView").then((module) => ({default:module.SequencesView})),
-);
-const AgendaView = lazy(() =>
-  import("../features/commercial-expansion/AgendaView").then((module) => ({default:module.AgendaView})),
-);
-const ProjectsView = lazy(() =>
-  import("../features/commercial-expansion/ProjectsView").then((module) => ({default:module.ProjectsView})),
-);
-const FinanceView = lazy(() =>
-  import("../components/finance/FinanceView").then((module) => ({
-    default: module.FinanceView,
   })),
 );
 const MessagesView = lazy(() =>
@@ -289,10 +245,6 @@ function LeadFlowApp() {
     setRemoteError,
     leadUpdates,
     setLeadUpdates,
-    leadPayments,
-    setLeadPayments,
-    financeLoaded,
-    financeError,
   } = useLeadWorkspace();
   const [view, setView] = useState<AppView>("dashboard");
   const navigationTouched = useRef(false);
@@ -347,7 +299,6 @@ function LeadFlowApp() {
   const [statusFilter, setStatusFilter] = useState<"all" | Status>("all");
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [actionFilter, setActionFilter] = useState<LeadActionFilter>("all");
-  const [financialFilter, setFinancialFilter] = useState<"all" | FinancialStatus>("all");
   const [segmentFilter, setSegmentFilter] = useState("all");
   const [stateFilter, setStateFilter] = useState("all");
   const [cityFilter, setCityFilter] = useState("all");
@@ -377,10 +328,6 @@ function LeadFlowApp() {
   const activePickerMessage =
     pickerMessages.find((template) => template.id === selectedMessage) ?? pickerMessages[0] ?? null;
 
-  const [dashboardOpportunities, setDashboardOpportunities] = useState<OpportunityRecord[]>([]);
-  const [dashboardOpportunitiesLoading, setDashboardOpportunitiesLoading] = useState(false);
-  const [dashboardOpportunitiesError, setDashboardOpportunitiesError] = useState("");
-  const [dashboardOpportunitiesLoaded, setDashboardOpportunitiesLoaded] = useState(false);
 
   useEffect(() => {
     if (!remoteReady) return;
@@ -418,36 +365,6 @@ function LeadFlowApp() {
     setMessageActionError("");
     setPendingWhatsAppHandoff(null);
   }, [messageLead?.id, messageLead?.company, messageLead?.followUp]);
-
-  useEffect(() => {
-    if (view !== "dashboard" || !remoteReady || dashboardOpportunitiesLoaded) {
-      return;
-    }
-
-    let active = true;
-    setDashboardOpportunitiesLoading(true);
-    setDashboardOpportunitiesError("");
-
-    void loadOpportunityData(leads)
-      .then((value) => {
-        if (!active) return;
-        setDashboardOpportunities(value.records);
-        setDashboardOpportunitiesLoaded(true);
-      })
-      .catch(() => {
-        if (!active) return;
-        setDashboardOpportunitiesError(
-          "Não foi possível carregar o resumo de oportunidades agora.",
-        );
-      })
-      .finally(() => {
-        if (active) setDashboardOpportunitiesLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [view, remoteReady, leads, dashboardOpportunitiesLoaded]);
 
   useEffect(() => {
     const stateCode = normalizeBrazilianStateCode(form.state);
@@ -533,53 +450,6 @@ function LeadFlowApp() {
     }
   }, [availableCities, cityFilter]);
 
-  const paymentsByLead = useMemo(() => {
-    const map = new Map<string, LeadPayment[]>();
-    for (const payment of leadPayments) {
-      const current = map.get(payment.leadId) ?? [];
-      current.push(payment);
-      map.set(payment.leadId, current);
-    }
-    return map;
-  }, [leadPayments]);
-
-  const financeByLead = useMemo(() => {
-    const map = new Map<string, LeadFinanceSummary>();
-    if (!financeLoaded) return map;
-    for (const lead of leads) {
-      const summary = summarizeLeadFinance(lead, paymentsByLead.get(lead.id) ?? []);
-      if (summary) map.set(lead.id, summary);
-    }
-    return map;
-  }, [leads, paymentsByLead, financeLoaded]);
-
-  const financialOverview = useMemo(() => {
-    const currentMonth = monthKey();
-    const receivedThisMonth = leadPayments
-      .filter((payment) => payment.paymentDate.slice(0, 7) === currentMonth)
-      .reduce((total, payment) => total + payment.amount, 0);
-
-    let receivable = 0;
-    let paidProjects = 0;
-    let partialProjects = 0;
-    let pendingProjects = 0;
-
-    for (const summary of financeByLead.values()) {
-      if (summary.status === "paid") paidProjects += 1;
-      if (summary.status === "partial") partialProjects += 1;
-      if (summary.status === "pending") pendingProjects += 1;
-      if (summary.status !== "paid") receivable += summary.remainingValue;
-    }
-
-    return {
-      receivedThisMonth,
-      receivable,
-      paidProjects,
-      partialProjects,
-      pendingProjects,
-    };
-  }, [financeByLead, leadPayments]);
-
   const favoriteCount = useMemo(
     () => leads.filter((lead) => lead.isFavorite === true).length,
     [leads],
@@ -607,8 +477,6 @@ function LeadFlowApp() {
       const matchesState =
         stateFilter === "all" || normalizeBrazilianStateCode(lead.state) === stateFilter;
       const matchesCity = cityFilter === "all" || lead.city?.trim() === cityFilter;
-      const finance = financeByLead.get(lead.id);
-      const matchesFinancial = financialFilter === "all" || finance?.status === financialFilter;
       const actionSummary = getLeadActionSummary(lead);
       const matchesAction =
         actionFilter === "all" ||
@@ -629,7 +497,6 @@ function LeadFlowApp() {
         matchesSegment &&
         matchesState &&
         matchesCity &&
-        matchesFinancial &&
         matchesAction
       );
     });
@@ -638,23 +505,6 @@ function LeadFlowApp() {
       if (sort === "oldest") return a.createdAt.localeCompare(b.createdAt);
       if (sort === "az") return a.company.localeCompare(b.company, "pt-BR");
       if (sort === "za") return b.company.localeCompare(a.company, "pt-BR");
-      if (sort === "project-value") {
-        return (
-          (financeByLead.get(b.id)?.projectValue ?? 0) -
-          (financeByLead.get(a.id)?.projectValue ?? 0)
-        );
-      }
-      if (sort === "remaining-value") {
-        return (
-          (financeByLead.get(b.id)?.remainingValue ?? 0) -
-          (financeByLead.get(a.id)?.remainingValue ?? 0)
-        );
-      }
-      if (sort === "payment-recent") {
-        const right = financeByLead.get(b.id)?.lastPayment?.paymentDate ?? "";
-        const left = financeByLead.get(a.id)?.lastPayment?.paymentDate ?? "";
-        return right.localeCompare(left) || b.createdAt.localeCompare(a.createdAt);
-      }
       if (sort === "next-action") {
         return (
           nextActionSortValue(a) - nextActionSortValue(b) ||
@@ -669,12 +519,10 @@ function LeadFlowApp() {
     favoritesOnly,
     statusFilter,
     actionFilter,
-    financialFilter,
     segmentFilter,
     stateFilter,
     cityFilter,
     sort,
-    financeByLead,
   ]);
 
   // Filtering/sorting still covers the full wallet; render a bounded slice.
@@ -686,7 +534,7 @@ function LeadFlowApp() {
 
   useEffect(() => {
     setRenderLimit(40);
-  }, [search, favoritesOnly, statusFilter, actionFilter, financialFilter, segmentFilter, stateFilter, cityFilter, sort, leadLayout]);
+  }, [search, favoritesOnly, statusFilter, actionFilter, segmentFilter, stateFilter, cityFilter, sort, leadLayout]);
 
   const actionCounts = useMemo(() => {
     let today = 0;
@@ -1647,7 +1495,6 @@ function LeadFlowApp() {
         navigateTo("leads");
       }}
     >
-      <CommercialCloudGate>
       <Suspense fallback={<div className="page-wrap" role="status" aria-live="polite">Carregando seção...</div>}>
       {view === "dashboard" ? (
         <>
@@ -1658,16 +1505,9 @@ function LeadFlowApp() {
           }}/>}
         <DashboardView
           counts={counts}
-          financialOverview={financialOverview}
-          financeLoaded={financeLoaded}
-          financeError={financeError}
-          payments={leadPayments}
           leads={leads}
           remoteReady={remoteReady}
           remoteError={remoteError}
-          opportunities={dashboardOpportunities}
-          opportunitiesLoading={dashboardOpportunitiesLoading}
-          opportunitiesError={dashboardOpportunitiesError}
           onOpenLead={openLeadDetails}
           onNavigate={navigateTo}
           onShowTodayActions={() => {
@@ -1677,7 +1517,6 @@ function LeadFlowApp() {
           onScheduleAction={(id, type, date) => saveNextAction(id, { nextActionType: type, nextActionDate: date, nextActionNotes: undefined })}
           onCompleteAction={completeNextAction}
         />
-        <GoalsPanel leads={leads} />
         </>
       ) : view === "leads" ? (
         <section className="page-wrap leads-page">
@@ -1760,9 +1599,6 @@ function LeadFlowApp() {
                     ["oldest", "Mais antigos"],
                     ["az", "Nome A-Z"],
                     ["za", "Nome Z-A"],
-                    ["project-value", "Maior valor do projeto"],
-                    ["remaining-value", "Maior valor a receber"],
-                    ["payment-recent", "Recebidos recentemente"],
                     ["next-action", "Próxima ação"],
                   ]}
                 />
@@ -1782,22 +1618,7 @@ function LeadFlowApp() {
               }}
               selectedAction={actionFilter}
               onActionChange={setActionFilter}
-              financeCounts={{
-                all: leads.length,
-                pending: financialOverview.pendingProjects,
-                partial: financialOverview.partialProjects,
-                paid: financialOverview.paidProjects,
-              }}
-              financeLoaded={financeLoaded}
-              selectedFinance={financialFilter}
-              onFinanceChange={setFinancialFilter}
             />
-            {financeError && (
-              <p className="activity-inline-error finance-load-error" role="status">
-                {financeError}
-              </p>
-            )}
-
             <div className="jl-leads-list-controls">
             <div className="lead-favorites-switch" role="group" aria-label="Visualizar leads favoritos">
               <button
@@ -1817,7 +1638,6 @@ function LeadFlowApp() {
                   setSearch("");
                   setStatusFilter("all");
                   setActionFilter("all");
-                  setFinancialFilter("all");
                   setSegmentFilter("all");
                   setStateFilter("all");
                   setCityFilter("all");
@@ -1852,7 +1672,6 @@ function LeadFlowApp() {
                 <span>Contato</span>
                 <span>Status</span>
                 <span>Acompanhamento</span>
-                <span>Valor</span>
                 <span>Último contato</span>
                 <span>Ações</span>
               </div>
@@ -1861,7 +1680,6 @@ function LeadFlowApp() {
                   <LeadRow
                     key={lead.id}
                     lead={lead}
-                    finance={financeByLead.get(lead.id) ?? null}
                     onStatus={changeStatus}
                     onMessage={openMessageComposer}
                     onDetails={openLeadDetails}
@@ -1883,7 +1701,6 @@ function LeadFlowApp() {
                   <LeadCard
                     key={lead.id}
                     lead={lead}
-                    finance={financeByLead.get(lead.id) ?? null}
                     onStatus={changeStatus}
                     onMessage={openMessageComposer}
                     onDetails={openLeadDetails}
@@ -1932,42 +1749,6 @@ function LeadFlowApp() {
           leads={leads}
           touchedLeadIds={touchedLeadIds}
           touchState={touchState}
-        />
-      ) : view === "opportunities" ? (
-        <OpportunityView
-          existingLeads={leads}
-          onAddLead={addFoundLeadConfirmed}
-          onPresenceDiscovered={applyPresenceToLead}
-          onMessage={openMessageComposer}
-          onGoSearch={() => navigateTo("search")}
-        />
-      ) : view === "digital-presence" ? (
-        <DigitalPresenceView leads={leads} onOpenLead={openLeadDetails}
-          onOpenLeads={() => navigateTo("leads")}/>
-      ) : view === "proposals" ? (
-        <ProposalsView
-          leads={leads}
-          sellerName={userSettings.displayName}
-          onOpenLead={openLeadDetails}
-        />
-      ) : view === "campaigns" ? (
-        <CampaignsView leads={leads} onOpenLead={openLeadDetails}/>
-      ) : view === "sequences" ? (
-        <SequencesView leads={leads} messages={messages} onOpenLead={openLeadDetails}/>
-      ) : view === "agenda" ? (
-        <AgendaView leads={leads} onOpenLead={openLeadDetails}/>
-      ) : view === "projects" ? (
-        <ProjectsView leads={leads} onOpenLead={openLeadDetails}
-          onFinance={()=>navigateTo("finance")} onProposals={()=>navigateTo("proposals")}/>
-      ) : view === "finance" ? (
-        <FinanceView
-          leads={leads}
-          financeByLead={financeByLead}
-          overview={financialOverview}
-          loaded={financeLoaded}
-          error={financeError}
-          onOpenLead={openLeadDetails}
-          onOpenLeads={() => navigateTo("leads")}
         />
       ) : view === "settings" ? (
         <SettingsView
@@ -2270,18 +2051,9 @@ function LeadFlowApp() {
               onWhatsApp={(business) => openBusinessWhatsApp(business, lead.id)}
               onMessage={() => openMessageComposer(lead)}
               onPresenceUpdate={(presence) => applyPresenceToLead(lead.id, presence)}
-              financeLead={financeLoaded ? lead : null}
-              financePayments={paymentsByLead.get(lead.id) ?? []}
               followUpLead={lead}
               onNextActionSave={(patch) => saveNextAction(lead.id, patch)}
               onNextActionComplete={() => completeNextAction(lead.id)}
-              onFinanceUpdate={(leadId, patch) =>
-                updateLeadLocally(leadId, (current) => ({
-                  ...current,
-                  ...patch,
-                }))
-              }
-              onPaymentSaved={(payment) => setLeadPayments((current) => [payment, ...current])}
             />
           );
         })()}
@@ -2311,7 +2083,6 @@ function LeadFlowApp() {
           </div>
         </Modal>
       )}
-      </CommercialCloudGate>
     </AppShell>
   );
 }

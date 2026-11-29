@@ -2,7 +2,7 @@
 
 
 
-Plataforma de prospecção comercial: busca de empresas por nicho e cidade, CRM, mensagens, oportunidades e acompanhamento financeiro dos leads.
+Plataforma de prospecção comercial: busca de empresas por nicho e cidade, CRM e mensagens para acompanhamento individual dos leads.
 
 ## Uso individual e privado
 

@@ -4,7 +4,7 @@ import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "../../lib/supabase-confi
 /** Each row is owned by auth.uid(); never store role/plan/privileged settings here. */
 export type SettingsHomeView =
   | "dashboard" | "leads" | "search" | "prospecting"
-  | "opportunities" | "messages" | "finance";
+  | "messages";
 export const ACCENT_COLORS = [
   "green", "yellow", "blue", "red", "white", "black",
   "purple", "cyan", "orange", "pink", "indigo",
@@ -33,7 +33,7 @@ export const DEFAULT_USER_SETTINGS: Readonly<UserSettings> = Object.freeze({
   notifyOverdue: true,
 });
 const HOME_VIEWS: SettingsHomeView[] = [
-  "dashboard","leads","search","prospecting","opportunities","messages","finance",
+  "dashboard","leads","search","prospecting","messages",
 ];
 type SettingsRow = {
   user_id: string;

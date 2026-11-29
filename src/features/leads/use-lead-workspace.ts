@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { accountLocalStorage, isLegacyWorkspaceOwner } from "../../lib/account-storage";
-import { fetchLeadPayments, type LeadPayment } from "../lead-finance/finance";
 import {
   fetchRemoteLeads,
   fetchLeadUpdates,
@@ -27,9 +26,6 @@ export function useLeadWorkspace() {
   const [remoteReady, setRemoteReady] = useState(false);
   const [remoteError, setRemoteError] = useState("");
   const [leadUpdates, setLeadUpdates] = useState<LeadUpdateRecord[]>([]);
-  const [leadPayments, setLeadPayments] = useState<LeadPayment[]>([]);
-  const [financeLoaded, setFinanceLoaded] = useState(false);
-  const [financeError, setFinanceError] = useState("");
   useEffect(() => {
     let active = true;
     let localLeads: Lead[] = [];
@@ -87,17 +83,6 @@ export function useLeadWorkspace() {
 
         if (mutationVersion === leadMutationVersion()) setLeads(mergePendingLeads(remoteLeads));
         setLeadUpdates(await fetchLeadUpdates());
-        try {
-          setLeadPayments(await fetchLeadPayments());
-          setFinanceLoaded(true);
-          setFinanceError("");
-        } catch {
-          setLeadPayments([]);
-          setFinanceLoaded(false);
-          setFinanceError(
-            "Não foi possível carregar os recebimentos agora. O restante do CRM continua disponível.",
-          );
-        }
         setRemoteReady(true);
         setRemoteError("");
       } catch {
@@ -138,15 +123,6 @@ export function useLeadWorkspace() {
         if (mutationVersion === leadMutationVersion()) setLeads(mergePendingLeads(remoteLeads));
         setLeadUpdates(updates);
         setRemoteReady(true);
-        try {
-          setLeadPayments(await fetchLeadPayments());
-          setFinanceLoaded(true);
-          setFinanceError("");
-        } catch {
-          setFinanceError(
-            "Não foi possível atualizar os recebimentos agora. Os dados financeiros exibidos podem estar desatualizados.",
-          );
-        }
         setRemoteError("");
       } catch {
         if (!active) return;
@@ -207,9 +183,5 @@ export function useLeadWorkspace() {
     setRemoteError,
     leadUpdates,
     setLeadUpdates,
-    leadPayments,
-    setLeadPayments,
-    financeLoaded,
-    financeError,
   };
 }

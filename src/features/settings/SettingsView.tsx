@@ -29,9 +29,7 @@ const HOME_OPTIONS: {id:SettingsHomeView;label:string}[] = [
   {id:"leads",label:"Meus Leads"},
   {id:"search",label:"Buscar Leads"},
   {id:"prospecting",label:"Informações de Prospecção"},
-  {id:"opportunities",label:"Oportunidades"},
   {id:"messages",label:"Mensagens"},
-  {id:"finance",label:"Financeiro"},
 ];
 const ACCENT_OPTIONS: Array<{ value:AccentColor;label:string }> = [
   {value:"green",label:"Verde"},

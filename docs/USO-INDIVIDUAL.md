@@ -4,7 +4,7 @@ Diretriz de 29/11/2026: ferramenta privada para a prospecção do proprietário.
 
 ## Manter
 - Login e autorização explícita em private_access; apenas a conta do proprietário.
-- Dashboard, Meus Leads, Buscar Leads, informações de prospecção, oportunidades, mensagens, financeiro, gestão comercial e configurações. Gestão comercial é destinada aos clientes do proprietário, não à venda do Januário Leads.
+- Dashboard, Meus Leads, Buscar Leads, informações de prospecção, mensagens e configurações. Gestão Comercial, Oportunidades e Financeiro foram retirados da interface; seus registros anteriores permanecem arquivados no banco.
 - Geoapify e Google Places para buscas manuais; Geoapify para revisão rotativa das pesquisas após 240 horas, respeitando cotas.
 - Dados existentes, histórico, RLS, isolamento por usuário, backups, limites de API e ambiente de testes (inativo quando não necessário).
 - Overture arquivado, fora da busca ativa. Sem novas importações em massa.

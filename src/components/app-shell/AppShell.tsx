@@ -1,22 +1,13 @@
 import {
   BarChart3,
   Bell,
-  CalendarDays,
-  BriefcaseBusiness,
-  ChevronDown,
   LayoutDashboard,
   LogOut,
   Menu,
-  Files,
-  ListOrdered,
-  FolderKanban,
   MessageCircle,
   Search,
-  ScanSearch,
   Settings,
-  Target,
   Users,
-  WalletCards,
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -30,15 +21,7 @@ export type AppView =
   | "leads"
   | "search"
   | "prospecting"
-  | "opportunities"
-  | "digital-presence"
-  | "proposals"
-  | "campaigns"
-  | "sequences"
-  | "agenda"
-  | "projects"
   | "messages"
-  | "finance"
   | "settings";
 
 const NAV_ITEMS: Array<{
@@ -50,34 +33,15 @@ const NAV_ITEMS: Array<{
   { view: "leads", label: "Meus Leads", icon: Users },
   { view: "search", label: "Buscar Leads", icon: Search },
   { view: "prospecting", label: "Informações de Prospecção", icon: BarChart3 },
-  { view: "opportunities", label: "Oportunidades", icon: Target },
-  { view: "digital-presence", label: "Análise Digital", icon: ScanSearch },
-  { view: "proposals", label: "Propostas", icon: Files },
-  { view: "campaigns", label: "Campanhas", icon: FolderKanban },
   { view: "messages", label: "Mensagens", icon: MessageCircle },
-  { view: "sequences", label: "Sequências", icon: ListOrdered },
-  { view: "agenda", label: "Agenda", icon: CalendarDays },
-  { view: "projects", label: "Projetos", icon: BriefcaseBusiness },
-  { view: "finance", label: "Financeiro", icon: WalletCards },
 ];
 
-const COMMERCIAL_VIEWS = new Set<AppView>([
-  "digital-presence", "proposals", "campaigns", "sequences", "agenda", "projects",
-]);
 const VIEW_TITLES: Record<AppView, string> = {
   dashboard: "Dashboard",
   leads: "Meus Leads",
   search: "Buscar Leads",
   prospecting: "Informações de Prospecção",
-  opportunities: "Oportunidades",
-  "digital-presence": "Análise Digital",
-  proposals: "Propostas",
-  campaigns: "Campanhas",
   messages: "Mensagens",
-  sequences: "Sequências",
-  agenda: "Agenda",
-  projects: "Projetos",
-  finance: "Financeiro",
   settings: "Configurações",
 };
 
@@ -107,7 +71,6 @@ export function AppShell({
   children: ReactNode;
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [commercialOpen,setCommercialOpen] = useState(()=>COMMERCIAL_VIEWS.has(activeView));
   const [globalQuery, setGlobalQuery] = useState("");
   const accountName = accountLabel?.trim() || "Minha conta";
   const initial = accountName.charAt(0).toUpperCase();
@@ -116,7 +79,6 @@ export function AppShell({
 
   useEffect(() => {
     setMobileOpen(false);
-    if (COMMERCIAL_VIEWS.has(activeView)) setCommercialOpen(true);
   }, [activeView]);
 
   useEffect(() => {
@@ -176,7 +138,7 @@ export function AppShell({
     <>
       <div className="saas-nav-scroll">
         <nav className="saas-nav" aria-label="Navegação principal">
-          {NAV_ITEMS.filter(item=>!COMMERCIAL_VIEWS.has(item.view)).map(item=>{
+          {NAV_ITEMS.map(item=>{
             const Icon=item.icon;const active=activeView===item.view;
             return <button key={item.view} type="button" className={active?"saas-nav-item active":"saas-nav-item"}
               aria-current={active?"page":undefined} onClick={()=>navigate(item.view)}>
@@ -184,25 +146,6 @@ export function AppShell({
             </button>;
           })}
         </nav>
-        <div className="saas-commercial-nav">
-          <button type="button" className={"saas-commercial-toggle"+(commercialOpen?" open":"")}
-            aria-expanded={commercialOpen}
-            onClick={()=>setCommercialOpen(value=>!value)}>
-            <BriefcaseBusiness size={17} strokeWidth={1.8}/>
-            <span>Gestão Comercial</span><ChevronDown size={15} aria-hidden="true"/>
-          </button>
-          {commercialOpen&&<nav className="saas-nav saas-commercial-items"
-            aria-label="Ferramentas de gestão comercial">
-            {NAV_ITEMS.filter(item=>COMMERCIAL_VIEWS.has(item.view)).map(item=>{
-              const Icon=item.icon;const active=activeView===item.view;
-              return <button key={item.view} type="button"
-                className={active?"saas-nav-item active":"saas-nav-item"}
-                aria-current={active?"page":undefined} onClick={()=>navigate(item.view)}>
-                <Icon size={17} strokeWidth={1.8}/><span>{item.label}</span><i aria-hidden="true"/>
-              </button>;
-            })}
-          </nav>}
-        </div>
       </div>
 
       <div className="saas-sidebar-footer">

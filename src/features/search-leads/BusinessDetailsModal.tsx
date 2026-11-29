@@ -17,13 +17,10 @@ import type {
   InstagramSource,
 } from "../business-presence/types";
 import { LeadActivityTimeline } from "../lead-activities/LeadActivityTimeline";
-import { ObjectionsPanel } from "../commercial-expansion/ObjectionsPanel";
-import { LeadFinancialSection } from "../lead-finance/LeadFinancialSection";
 import {
   LeadNextActionSection,
   type NextActionPatch,
 } from "../next-actions/LeadNextActionSection";
-import type { LeadPayment } from "../lead-finance/finance";
 import { ChanceBadge } from "../lead-chance/ChanceBadge";
 import { DigitalOpportunityBadge } from "../qualification/DigitalOpportunityBadge";
 import { qualifyDigitalOpportunity } from "../qualification/digital-opportunity";
@@ -94,10 +91,6 @@ export function BusinessDetailsModal({
   onWhatsApp,
   onMessage,
   onPresenceUpdate,
-  financeLead,
-  financePayments = [],
-  onFinanceUpdate,
-  onPaymentSaved,
   followUpLead,
   onNextActionSave,
   onNextActionComplete,
@@ -115,13 +108,6 @@ export function BusinessDetailsModal({
   onWhatsApp: (business: BusinessSearchResult) => void;
   onMessage: (target: BusinessDetailsMessageTarget) => void;
   onPresenceUpdate?: (presence: BusinessPresence) => void;
-  financeLead?: PersistedLead | null;
-  financePayments?: LeadPayment[];
-  onFinanceUpdate?: (
-    leadId: string,
-    patch: Pick<PersistedLead, "projectValue" | "financialNotes">,
-  ) => void;
-  onPaymentSaved?: (payment: LeadPayment) => void;
   followUpLead?: PersistedLead | null;
   onNextActionSave?: (patch: NextActionPatch) => void | Promise<void>;
   onNextActionComplete?: () => void | Promise<void>;
@@ -428,17 +414,6 @@ export function BusinessDetailsModal({
             <h3>Sobre a empresa</h3>
             <p>{factualDescription}</p>
           </div>
-
-          {financeLead && onFinanceUpdate && onPaymentSaved && (
-            <LeadFinancialSection
-              lead={financeLead}
-              payments={financePayments}
-              onFinanceUpdate={onFinanceUpdate}
-              onPaymentSaved={onPaymentSaved}
-            />
-          )}
-
-          {activityLeadId && <ObjectionsPanel key={activityLeadId} leadId={activityLeadId} />}
 
           {followUpLead && onNextActionSave && onNextActionComplete && (
             <LeadNextActionSection

@@ -17,11 +17,6 @@ import {
   X,
 } from "lucide-react";
 import type { PersistedLead as Lead, LeadStatus as Status } from "./remote-leads";
-import {
-  FINANCIAL_STATUS_LABEL,
-  formatCurrency,
-  type LeadFinanceSummary,
-} from "../lead-finance/finance";
 import { normalizeBrazilianStateCode } from "../../lib/brazil-locations";
 import { ChanceBadge } from "../lead-chance/ChanceBadge";
 import { DigitalOpportunityBadge } from "../qualification/DigitalOpportunityBadge";
@@ -30,20 +25,6 @@ import { getLeadActionSummary } from "../next-actions/next-actions";
 import { LeadNicheIcon } from "./LeadNicheIcon";
 import { STATUS_LABEL } from "./lead-status";
 import { LeadFavoriteButton } from "./LeadFavoriteButton";
-function LeadFinanceMarker({ summary }: { summary: LeadFinanceSummary }) {
-  return (
-    <div className="lead-finance-marker">
-      <span className={`financial-status-badge ${summary.status}`}>
-        {FINANCIAL_STATUS_LABEL[summary.status]}
-      </span>
-      <strong>{formatCurrency(summary.projectValue)}</strong>
-      {summary.status !== "paid" && (
-        <small>{formatCurrency(summary.remainingValue)} restante</small>
-      )}
-    </div>
-  );
-}
-
 function LeadLocation({ lead }: { lead: Lead }) {
   const state = normalizeBrazilianStateCode(lead.state);
   const city = lead.city?.trim() ?? "";
@@ -75,7 +56,6 @@ function LeadLocation({ lead }: { lead: Lead }) {
  */
 export function LeadRow({
   lead,
-  finance,
   onStatus,
   onMessage,
   onDetails,
@@ -86,7 +66,6 @@ export function LeadRow({
   onFavorite,
 }: {
   lead: Lead;
-  finance: LeadFinanceSummary | null;
   onStatus: (id: string, status: Status) => void;
   onMessage: (lead: Lead) => void;
   onDetails: (lead: Lead) => void;
@@ -129,9 +108,6 @@ export function LeadRow({
       <div className="lead-next-action-cell">
         <LeadActionPreview lead={lead} />
       </div>
-      <div className="lead-value-cell">
-        {finance ? formatCurrency(finance.projectValue) : "—"}
-      </div>
       <div className="date-cell jl-lead-date">
         <div><CalendarDays size={14} aria-hidden="true"/>
           <time dateTime={contactDate}>{formatDate(contactDate)}</time>
@@ -155,7 +131,6 @@ export function LeadRow({
 /** Mobile cards use the same niche icon, statuses and actions as desktop. */
 export function LeadCard({
   lead,
-  finance,
   onStatus,
   onMessage,
   onDetails,
@@ -166,7 +141,6 @@ export function LeadCard({
   onFavorite,
 }: {
   lead: Lead;
-  finance: LeadFinanceSummary | null;
   onStatus: (id: string, status: Status) => void;
   onMessage: (lead: Lead) => void;
   onDetails: (lead: Lead) => void;
@@ -203,7 +177,6 @@ export function LeadCard({
       </div>
       <div className="jl-lead-mobile-action">
         <LeadActionPreview lead={lead} />
-        {finance && <LeadFinanceMarker summary={finance} />}
       </div>
       <div className="jl-lead-mobile-contact">
         <CalendarDays size={14} aria-hidden="true"/>

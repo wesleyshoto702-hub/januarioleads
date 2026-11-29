@@ -1102,3 +1102,16 @@
     flex-wrap: wrap;
   }
 }
+
+/* Personal workspace: seven lead columns, no financial section. */
+.saas-main .leads-page .jl-portfolio-groups {grid-template-columns:minmax(0,1fr);}
+.saas-main .leads-page .jl-portfolio-lead-panel .desktop-table .table-head,
+.saas-main .leads-page .jl-portfolio-lead-panel .desktop-table .table-row.jl-lead-row {grid-template-columns:minmax(225px,2.15fr) minmax(104px,.95fr) minmax(130px,1.10fr) minmax(137px,1.15fr) minmax(162px,1.37fr) minmax(111px,.96fr) minmax(225px,1.85fr);min-width:0;}
+@container jl-leads-table (max-width:1390px){
+.saas-main .leads-page .jl-portfolio-lead-panel .desktop-table .table-head,
+.saas-main .leads-page .jl-portfolio-lead-panel .desktop-table .table-row.jl-lead-row{grid-template-columns:minmax(190px,2.1fr) minmax(100px,1fr) minmax(123px,1.15fr) minmax(132px,1.25fr) minmax(215px,2.2fr);grid-template-areas:"company city phone status actions" "company follow follow contactDate actions";}
+.saas-main .leads-page .jl-portfolio-lead-panel .desktop-table .table-head > span:nth-child(6){grid-area:contactDate;}
+.saas-main .leads-page .jl-portfolio-lead-panel .desktop-table .table-head > span:nth-child(7){grid-area:actions;}}
+@container jl-leads-table (max-width:1080px){
+.saas-main .leads-page .jl-portfolio-lead-panel .desktop-table .table-head,
+.saas-main .leads-page .jl-portfolio-lead-panel .desktop-table .table-row.jl-lead-row{grid-template-columns:minmax(175px,2.1fr) minmax(104px,1.1fr) minmax(137px,1.35fr) minmax(225px,2.1fr);grid-template-areas:"company city status actions" "company phone follow actions" "company contactDate contactDate actions";}}
