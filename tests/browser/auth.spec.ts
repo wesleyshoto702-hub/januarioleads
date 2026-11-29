@@ -67,3 +67,13 @@ test("SSR emits a nonce-based CSP without exposing session secrets", async ({ pa
   expect(nonce).toMatch(/^[A-Za-z0-9+/]{22}==$/);
   expect(csp).toContain(`'nonce-${nonce}'`);
 });
+
+for (const path of ["/", "/produto", "/cadastro"]) {
+  test("old public route redirects to private login: " + path, async ({ page }) => {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByRole("button", { name: "Entrar", exact: true })).toBeEnabled();
+    await expect(page.getByText("Criar conta", { exact: true })).toHaveCount(0);
+    await expect(page.locator(".jl-hero, .jl-demo-bottom")).toHaveCount(0);
+  });
+}

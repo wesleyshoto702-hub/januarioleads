@@ -17,32 +17,15 @@ import settingsCss from "../features/settings/settings.css?url";
 import digitalPresenceCss from "../features/digital-presence/digital-presence.css?url";
 import proposalsCss from "../features/proposals/proposals.css?url";
 import commercialExpansionCss from "../features/commercial-expansion/commercial.css?url";
-import marketingHomeCss from "../styles/marketing-home.css?url";
-import animatedTourCss from "../styles/animated-product-tour.css?url";
-import heroSearchCss from "../styles/hero-search.css?url";
-import messageExampleCss from "../styles/message-example.css?url";
-import marketingEditorialCss from "../styles/marketing-editorial.css?url";
 import auroraBackdropCss from "../styles/aurora-backdrop.css?url";
-import homeMinimalWorkflowCss from "../styles/home-minimal-workflow.css?url";
 import signupCrimsonCss from "../styles/signup-crimson.css?url";
 
 const stylesheet = (href: string) => ({ rel: "stylesheet" as const, href });
 
 export const APP_STYLES = [stylesheet(appShellCss), stylesheet(saasVisualRefreshCss), stylesheet(prospectingInformationCss), stylesheet(settingsCss), stylesheet(premiumWorkspaceCss), stylesheet(premiumReferenceFivePagesCss), stylesheet(premiumMotionFivePagesCss), stylesheet(digitalPresenceCss), stylesheet(proposalsCss), stylesheet(commercialExpansionCss), stylesheet(leadPortfolioCss), stylesheet(workspaceGuideCss), stylesheet(workspaceAmbientCss), stylesheet(workspaceHeaderLightCss)];
 
-export const MARKETING_STYLES = [
-  stylesheet(marketingHomeCss),
-  stylesheet(animatedTourCss),
-  stylesheet(heroSearchCss),
-  stylesheet(messageExampleCss),
-  stylesheet(marketingEditorialCss),
-  stylesheet(auroraBackdropCss),
-  stylesheet(homeMinimalWorkflowCss),
-];
-
-/** Login and signup now share exactly one visual identity and one card. */
+/** Private login styles. */
 export const AUTH_STYLES = [
   stylesheet(auroraBackdropCss),
   stylesheet(signupCrimsonCss),
 ];
-export const SIGNUP_STYLES = AUTH_STYLES;

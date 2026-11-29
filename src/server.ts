@@ -12,6 +12,7 @@ let serverEntryPromise: Promise<ServerEntry> | undefined;
 function withSecurityHeaders(response: Response, request: Request) {
   const headers = new Headers(response.headers);
   headers.set("X-Content-Type-Options", "nosniff");
+  headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
   headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   headers.set(
     "Permissions-Policy",
@@ -85,6 +86,10 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      const pathname = new URL(request.url).pathname.replace(/\/$/, "") || "/";
+      if (["/", "/produto", "/cadastro"].includes(pathname)) {
+        return withSecurityHeaders(new Response(null, { status: 302, headers: { Location: "/login", "Cache-Control": "no-store" } }), request);
+      }
       if (new URL(request.url).pathname === "/api/search-places") {
         const { handleSearchProxy } = await import("./lib/search-proxy.server");
         return withSecurityHeaders(await handleSearchProxy(request), request);

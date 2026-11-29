@@ -1,22 +1,14 @@
-import { SIGNUP_STYLES } from "../lib/route-styles";
+import { AUTH_STYLES } from "../lib/route-styles";
 import { createFileRoute } from "@tanstack/react-router";
 import { UnifiedAuthPage } from "../components/auth/UnifiedAuthPage";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
-    links: [...SIGNUP_STYLES],
+    links: [...AUTH_STYLES],
     meta: [
       { title: "Entrar | Januário Leads" },
-      {
-        name: "description",
-        content: "Entre ou crie sua conta no Januário Leads, em um único espaço de autenticação.",
-      },
-      { name: "robots", content: "noindex,follow" },
+      { name: "robots", content: "noindex,nofollow,noarchive" },
     ],
   }),
-  component: LoginRoute,
+  component: UnifiedAuthPage,
 });
-
-function LoginRoute() {
-  return <UnifiedAuthPage initialMode="login" />;
-}

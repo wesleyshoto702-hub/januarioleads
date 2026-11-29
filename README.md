@@ -5,15 +5,13 @@
 
 Plataforma de prospecção comercial: busca de empresas por nicho e cidade, CRM, mensagens, oportunidades e acompanhamento financeiro dos leads.
 
-## Evolução para SaaS
+## Uso individual e privado
 
-- **Página inicial pública:** `/` — hero minimalista com Buscar Leads animado, trilha Explore → Organize → Acompanhe em vermelho, aurora em movimento atrás do conteúdo, FAQ e seis módulos interativos, sem faixas e CTAs repetidos. [Detalhes da revisão](docs/home-minimal-aurora-2026-11-06.md).
-- **Compatibilidade:** `/produto` continua exibindo a apresentação do produto.
-- **Área de trabalho privada:** `/app`; `/login` valida a conta e encaminha o usuário autorizado ao CRM.
-- **Demonstrações do produto:** a animação **Buscar Leads** fica agora no **hero** à direita do título, em `/#demonstracao`, com digitação, pesquisa, resultados e seleção para o CRM (controles de pausa, reinício e nicho). O tour "Como funciona o Januário Leads? Veja na prática" continua logo depois em `/#tour`, com quatro etapas e navegação manual. A seção duplicada de busca foi removida para deixar a homepage mais compacta. Tudo com empresas fictícias, sem chamadas ao Supabase ou Google Places. [Adaptação da réplica HTML](docs/hero-buscar-leads-animado-2026-11-06.md).
-- **Login e criação de conta:** `/login` e `/cadastro` agora compartilham identidade exclusiva do Januário Leads. O formulário de cadastro segue desativado por padrão na produção e só funciona no staging separado; criar identidade **não** ativa acesso ao CRM. [Guia](docs/cadastro-beta-staging-2026-11-06.md).
-- **Assinaturas:** ainda não disponíveis comercialmente; veja [roadmap SaaS](docs/roadmap-saas-2026-11-06.md).
-- **Acesso:** atualmente concedido por convite, sem preços ou planos públicos definidos.
+- O endereço inicial redireciona para `/login`; somente contas autorizadas em `public.private_access` entram em `/app`.
+- A homepage comercial, apresentação de produto e cadastro público foram retirados.
+- Novas contas são criadas exclusivamente pelo administrador em Supabase Authentication > Users e autorizadas em `private_access`.
+- Os registros existentes, CRM e fontes de prospecção continuam independentes por usuário.
+- Para bloquear cadastro direto via API, desative **Allow new users to sign up** no Supabase Auth em produção e homologação. Não altere as permissões dos usuários existentes.
 
 This project was built with [Lovable](https://lovable.dev).
 
@@ -112,7 +110,7 @@ A função está configurada em `supabase/config.toml`.
 ## Contas independentes e proteção de dados
 
 O mesmo projeto Supabase pode atender várias contas: **não se deve criar um projeto
-Supabase separado por assinante**. Cada usuário tem seu UUID em `auth.users`,
+Supabase separado por usuário**. Cada usuário tem seu UUID em `auth.users`,
 e os dados remotos (leads, atualizações, pagamentos, atividades, oportunidades,
 pré-visualizações e caches) são protegidos por **Row Level Security (RLS)** usando
 `auth.uid() = user_id`. O frontend nunca deve usar um ID de usuário enviado
@@ -146,17 +144,12 @@ antigos de mensagens podem ser restaurados apenas pela conta original.
 5. Nunca rode `DELETE` ou `TRUNCATE` no banco para «zerar» uma nova conta:
    uma nova conta já nasce com tabelas sem registros daquele `user_id`.
 
-**Cadastro comercial futuro:** a tela de cadastro e a assinatura ainda
-precisam ser implementadas. Não conceda `private_access` automaticamente
-para qualquer e-mail antes de existir uma política de ativação/assinatura,
-limites de uso e verificação de e-mail. A área de autenticação deve vincular
-cada login ao seu UUID, e todas as novas tabelas devem ter RLS por proprietário.
+**Acesso privado:** não conceda acesso automaticamente. Autorize somente contas individuais pelo Supabase.
 
 **Limitação atual de segurança local:** os templates de mensagens e alguns
 caches ainda são guardados no próprio navegador, separados por namespace.
 Um dispositivo compartilhado **não é um cofre contra alguém com acesso às
-ferramentas de desenvolvedor do navegador**. Antes de vender o SaaS
-publicamente, mover as mensagens personalizadas para tabelas Supabase com RLS
+ferramentas de desenvolvedor do navegador**. Para aumentar a proteção de dados locais, mover as mensagens personalizadas para tabelas Supabase com RLS
 e reduzir o armazenamento local de dados sensíveis. Use perfis de navegador
 separados durante os testes de contas até essa etapa.
 

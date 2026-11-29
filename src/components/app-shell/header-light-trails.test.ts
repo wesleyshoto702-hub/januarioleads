@@ -41,7 +41,7 @@ Deno.test("all authenticated modules mount an effect inside their own header",()
       "Shared header missing "+variant);
   }
   assert(routeCss.includes("stylesheet(workspaceHeaderLightCss)"),"App styles not wired");
-  assert(!routeCss.slice(routeCss.indexOf("export const MARKETING_STYLES")).includes("workspaceHeaderLightCss"),
+  assert(!routeCss.slice(routeCss.indexOf("export const AUTH_STYLES")).includes("workspaceHeaderLightCss"),
     "Never animate public homepage");
 });
 Deno.test("header effect stays below controls, behind text, with reduced-motion support",()=>{

@@ -19,7 +19,7 @@ Deno.test("background is mounted only in authenticated SaaS main, never in sideb
   assert(shell.indexOf("<WorkspaceAmbientParticles") > shell.indexOf('<div className="saas-main">'),
     "Effect belongs to content column only");
   assert(routes.includes("stylesheet(workspaceAmbientCss)") &&
-    !routes.slice(routes.indexOf("export const MARKETING_STYLES")).includes("workspaceAmbientCss"),
+    !routes.slice(routes.indexOf("export const AUTH_STYLES")).includes("workspaceAmbientCss"),
     "Only authenticated app styles may load the animation");
   assert(!component.includes("window.innerWidth") && !component.includes("fixed inset-0"),
     "Do not size the canvas to cover the whole website");
