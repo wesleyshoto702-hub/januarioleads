@@ -38,29 +38,7 @@ Deno.test("staging search-places excludes legacy service_role from its selector"
    "Missing/malformed modern keys must not allow access in staging");
 });
 
-Deno.test("staging-plan-preview never uses compromised service_role key",async()=>{
- const source=await Deno.readTextFile(new URL("../supabase/functions/staging-plan-preview/index.ts",import.meta.url));
- assert(source.includes('const raw = Deno.env.get("SUPABASE_SECRET_KEYS")'),
-   "Staging plan preview must require a modern secret");
- assert(!source.includes('SUPABASE_SERVICE_ROLE_KEY'),
-   "Staging plan preview must not load the legacy service_role key");
- assert(source.includes("return null;"),
-   "Missing modern key must deny preview access");
-});
 
-Deno.test("staging-plan-preview uses modern publishable keys, never legacy anon",async()=>{
- const source=await Deno.readTextFile(new URL("../supabase/functions/staging-plan-preview/index.ts",import.meta.url));
- assert(source.includes('Deno.env.get("SUPABASE_PUBLISHABLE_KEYS")'),
-   "Modern named publishable keys are required");
- assert(source.includes('Deno.env.get("SUPABASE_SECRET_KEYS")'),
-   "Modern admin key still required");
- assert(source.includes("const publishable = getPublishableKey();"),
-   "Authentication must use modern publishable selection");
- assert(!source.includes('Deno.env.get("SUPABASE_ANON_KEY")'),
-   "Legacy anon must not be used for auth after deactivation");
- assert(!source.includes('Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")'),
-   "Legacy service_role must not be used by preview");
-});
 
 Deno.test("staging search-places rejects legacy anon API key fallback",async()=>{
  const source=await Deno.readTextFile(new URL("../supabase/functions/search-places/index.ts",import.meta.url));
@@ -72,13 +50,3 @@ Deno.test("staging search-places rejects legacy anon API key fallback",async()=>
    "Legacy anon fallback must be excluded from staging");
 });
 
-Deno.test("preview checks real user allowlist before parsing or applying plan",async()=>{
- const source=await Deno.readTextFile(new URL("../supabase/functions/staging-plan-preview/index.ts",import.meta.url));
- const allowlist = source.indexOf("const rows: unknown = await access.json()");
- const plan = source.indexOf("let plan: string;");
- const mutation = source.indexOf("const adminHeaders: Record<string, string>");
- assert(allowlist >= 0 && plan > allowlist && mutation > plan,
-   "Preview must authenticate/authorize before validating the plan or writing");
- assert(source.includes('const u = await fetch(STAGING + "/auth/v1/user"'),
-   "User JWT must be confirmed by Supabase Auth");
-});

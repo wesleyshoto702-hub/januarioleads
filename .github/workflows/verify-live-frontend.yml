@@ -1,4 +1,4 @@
-name: Verificar frontend público do JanuarioLeads
+name: Verificar login privado do Januário Leads
 
 on:
   push:
@@ -23,11 +23,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Conferir site público configurado no GitHub (somente leitura)
+      - name: Conferir login hospedado na Lovable (somente leitura)
         shell: bash
         run: |
           set -euo pipefail
-          site="https://januleads.vercel.app/login"
+          site="https://januarioleads.lovable.app/login"
           headers="$(mktemp)"
           html="$(mktemp)"
           trap 'rm -f "$headers" "$html"' EXIT
@@ -35,7 +35,7 @@ jobs:
           echo "Página testada: $site"
           echo "HTTP: $status"
           if [[ "$status" != "200" ]]; then
-            echo "Site público não retornou HTTP 200. Verifique deploy e permissões." >&2
+            echo "Login não retornou HTTP 200. Verifique deploy e permissões." >&2
             exit 1
           fi
           # HEAD/redirect chains can contain multiple header blocks; grep the final
@@ -54,8 +54,8 @@ jobs:
             echo "HSTS ausente no domínio HTTPS publicado." >&2
             exit 1
           fi
-          if ! grep -qi 'JanuarioLeads' "$html"; then
+          if ! grep -Eqi 'Januário[[:space:]]*Leads|Januario[[:space:]]*Leads' "$html"; then
             echo "O HTML não contém a identificação do aplicativo; conferir domínio." >&2
             exit 1
           fi
-          echo "Frontend público validado: HTTP 200, título do app, CSP nonce e HSTS."
+          echo "Login privado validado: HTTP 200, título do app, CSP nonce e HSTS."

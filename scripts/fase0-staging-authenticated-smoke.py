@@ -93,22 +93,22 @@ def run(env: dict[str, str]) -> None:
     for name, payload in (
         ("search-places", {"mode":"segment-search", "segment":"Restaurante",
                            "city":"Rio de Janeiro", "state":"RJ", "pageToken":"overture:0"}),
-        ("staging-plan-preview", {"plan":"invalid-test-plan"}),
+
     ):
         status, _ = http_json(url, key, "/functions/v1/" + name, "POST", payload)
         require(status == 401, f"{name}: unauthenticated request was not rejected with HTTP 401")
-    print("PASS: unauthorized requests rejected by both functions")
+    print("PASS: unauthorized requests rejected by search-places")
 
     # Neither forged bearer text nor a publishable API key is a user session.
     for bearer in ("invalid-jwt-for-negative-test", key):
         for name, payload in (
             ("search-places", {"mode":"segment-search", "segment":"Restaurante",
                                "city":"Rio de Janeiro", "state":"RJ", "pageToken":"overture:0"}),
-            ("staging-plan-preview", {"plan":"invalid-test-plan"}),
+
         ):
             code, _ = http_json(url, key, "/functions/v1/" + name, "POST", payload, bearer)
             require(code == 401, f"{name}: untrusted bearer unexpectedly reached application")
-    print("PASS: malformed bearer and publishable-as-bearer denied by both functions")
+    print("PASS: malformed bearer and publishable-as-bearer denied by search-places")
     require(email and password, "Staging test account email/password missing from protected secrets")
 
     # Password grant with a dedicated, allowlisted staging identity only.
@@ -153,15 +153,6 @@ def run(env: dict[str, str]) -> None:
     require(result.get("provider") == "overture", "Overture-only response has unexpected provider")
     require(isinstance(result.get("results"), list), "Overture response lacks results array")
     print("PASS: Overture-only authenticated search; provider=overture; no paid-provider path")
-
-    # Intentional invalid plan is rejected before any subscription writes;
-    # function checks SUPABASE_SECRET_KEYS presence before parsing the plan.
-    status, preview = http_json(url, key, "/functions/v1/staging-plan-preview",
-                                "POST", {"plan":"invalid-test-plan"}, token)
-    require(status == 400 and isinstance(preview, dict) and
-            preview.get("code") == "INVALID_PLAN",
-            "Staging plan preview did not reach its authenticated modern-secret guard")
-    print("PASS: plan-preview authorized entry path, invalid plan rejected without mutation")
 
     print("SUCCESS: Fase 0.1 staging authenticated smoke test passed. No PII or credentials logged.")
 

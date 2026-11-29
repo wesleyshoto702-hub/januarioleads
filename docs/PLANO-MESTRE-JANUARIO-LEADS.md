@@ -1,3 +1,5 @@
+> **Histórico — não executar como roteiro atual.** O projeto deixou de ser um SaaS comercial. As prioridades vigentes estão em [USO-INDIVIDUAL.md](USO-INDIVIDUAL.md). A antiga meta Overture e o lançamento público foram encerrados.
+
 # JANUÁRIO LEADS — PLANO MESTRE E AUDITORIA DE LANÇAMENTO
 
 **Versão:** 1.10 | **Data-base:** 15/11/2026 | **Ambiente auditado:** GitHub `main`, Supabase homologação e produção, projeto Lovable (somente leitura)

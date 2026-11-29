@@ -1,11 +1,12 @@
 # JanuarioLeads
 
-> **Plano mestre único (15/11/2026):** [Auditoria geral, ordem de execução, critérios de conclusão e próxima ação](docs/PLANO-MESTRE-JANUARIO-LEADS.md). Use este plano como fonte de prioridades. Roadmaps antigos neste repositório são históricos.
 
 
 Plataforma de prospecção comercial: busca de empresas por nicho e cidade, CRM, mensagens, oportunidades e acompanhamento financeiro dos leads.
 
 ## Uso individual e privado
+
+**Diretriz atual (29/11/2026):** [Plano de manutenção pessoal](docs/USO-INDIVIDUAL.md). O antigo plano mestre SaaS é apenas registro histórico, não uma lista de tarefas ativas.
 
 - O endereço inicial redireciona para `/login`; somente contas autorizadas em `public.private_access` entram em `/app`.
 - A homepage comercial, apresentação de produto e cadastro público foram retirados.
@@ -35,18 +36,9 @@ npm run dev
 ```
 
 
-## Vercel: dependências TanStack corrigidas (CVE-2026-102989)
+## Hospedagem
 
-O `@tanstack/react-start` foi atualizado para `1.168.61`, e o lockfile
-`bun.lock` foi regenerado no GitHub Actions. A versão resolvida de
-`@tanstack/start-server-core` agora é `1.169.40`. Ambas incorporam a
-correção para a vulnerabilidade XSS. O build `bun run build` foi aprovado.
-
-Para publicar, a Vercel deve construir **o commit mais recente da branch
-`main`**, e não executar *Redeploy* de um commit antigo que ainda contém a
-versão vulnerável. Não configure a variável
-`DANGEROUSLY_DEPLOY_VULNERABLE_TANSTACK_START_XSS`; ela contorna a
-proteção sem corrigir a falha.
+A produção é hospedada exclusivamente na Lovable. Mantenha as versões corrigidas do TanStack e o lockfile. Não há publicação pela Vercel.
 
 ## Busca de empresas no Brasil
 
@@ -251,7 +243,7 @@ um orçamento e limites de consumo aprovados.
 O modelo de pesquisa complementar de Instagram é configurável pelo secret
 `OPENAI_INSTAGRAM_MODEL`. Consulte o modelo e a disponibilidade efetiva
 na API antes de modificar seu valor. A implantação de Edge Functions não
-publica automaticamente o frontend (Vercel/Lovable).
+publica o frontend na Lovable.
 
 O fluxo de Instagram utiliza fontes públicas, não exige login na rede social
 e apresenta perfis ambíguos como candidatos para conferência.

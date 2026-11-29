@@ -6,3 +6,8 @@ verify_jwt = false
 
 [functions.open-now-niches]
 verify_jwt = true
+
+# Personal workspace. Hosted Auth settings must also be configured in Dashboard.
+[auth]
+enable_signup = false
+enable_anonymous_sign_ins = false
