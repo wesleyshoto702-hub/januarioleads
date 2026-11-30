@@ -23,6 +23,19 @@ export function canonicalMunicipalityName(value: string | null | undefined, stat
     "santo antonio do leverger":["MT","santo antonio de leverger"],
     "gracho cardoso":["SE","graccho cardoso"],
     "olho dagua do piaui":["PI","olho d agua do piaui"],
+    "muquem de sao francisco":["BA","muquem do sao francisco"],
+    "santa teresinha":["BA","santa terezinha"],
+    "dona eusebia":["MG","dona euzebia"],
+    "sao thome das letras":["MG","sao tome das letras"],
+    "sao caetano":["PE","sao caitano"],
+    "augusto severo":["RN","campo grande"],
+    "augusto severo campo grande":["RN","campo grande"],
+    "januario cicco boa saude":["RN","januario cicco"],
+    "boa saude":["RN","januario cicco"],
+    "amparo de sao francisco":["SE","amparo do sao francisco"],
+    "florin ia":["SP","florinea"],
+    "florinia":["SP","florinea"],
+    "fortaleza do tabocao":["TO","tabocao"],
   };
   const alias=aliases[key];
   return alias && (!uf||alias[0]===uf) ? alias[1] : key;

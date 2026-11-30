@@ -1,5 +1,5 @@
 Source: https://github.com/kelvins/Municipios-Brasileiros/blob/503e2f70bbf1b4b7ec0b1f68b09086ccc38fe861/csv/municipios.csv
-Snapshot only retains IBGE code and name by UF. Three names updated against https://www.ibge.gov.br/explica/codigos-dos-municipios.php
+Snapshot only retains IBGE code and name by UF. Known outdated names updated against https://www.ibge.gov.br/explica/codigos-dos-municipios.php
 
 MIT License
 

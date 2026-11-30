@@ -12,6 +12,8 @@ Deno.test("offline municipal reference has unique IBGE IDs for all 27 UFs",()=>{
 });
 Deno.test("known aliases match the same location without merging different UFs",()=>{
  assert(canonicalMunicipalityName("Barão de Monte Alto","MG")==="barao do monte alto");
+ assert(canonicalMunicipalityName("São Thomé das Letras","MG")==="sao tome das letras");
+ assert(canonicalMunicipalityName("Fortaleza do Tabocão","TO")==="tabocao");
  assert(sameLocation({city:"Gracho Cardoso",state:"SE"},{city:"Graccho Cardoso",state:"SE"}));
  assert(!sameLocation({city:"Gracho Cardoso",state:"SE"},{city:"Graccho Cardoso",state:"SP"}));
 });

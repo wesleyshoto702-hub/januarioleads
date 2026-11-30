@@ -62,6 +62,19 @@ export function municipalityMatchKey(value:unknown,state:string){
     "MT|santo antonio do leverger":"santo antonio de leverger",
     "SE|gracho cardoso":"graccho cardoso",
     "PI|olho dagua do piaui":"olho d agua do piaui",
+    "BA|muquem de sao francisco":"muquem do sao francisco",
+    "BA|santa teresinha":"santa terezinha",
+    "MG|dona eusebia":"dona euzebia",
+    "MG|sao thome das letras":"sao tome das letras",
+    "PE|sao caetano":"sao caitano",
+    "RN|augusto severo":"campo grande",
+    "RN|augusto severo campo grande":"campo grande",
+    "RN|januario cicco boa saude":"januario cicco",
+    "RN|boa saude":"januario cicco",
+    "SE|amparo de sao francisco":"amparo do sao francisco",
+    "SP|florin ia":"florinea",
+    "SP|florinia":"florinea",
+    "TO|fortaleza do tabocao":"tabocao",
   };
   return aliases[state.toUpperCase()+"|"+key]??key;
 }
@@ -254,8 +267,10 @@ export function needsGoogleSupplement(results: readonly {
   name: string; phone: string | null; internationalPhone: string | null;
 }[]): boolean {
   const contactable = results.filter(v=>{
-    const digits = (v.phone || v.internationalPhone || "").replace(/\D/g,"");
-    return digits.length >= 10 && digits.length <= 13;
+    return [v.phone,v.internationalPhone].some(value=>{
+      const digits=(value||"").replace(/\D/g,"").replace(/^0+/,"");
+      return /^[1-9]\d{9,10}$/.test(digits) || /^55[1-9]\d{9,10}$/.test(digits);
+    });
   }).length;
   return results.length < 8 || contactable < 5;
 }
