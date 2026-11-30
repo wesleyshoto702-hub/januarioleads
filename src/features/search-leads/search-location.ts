@@ -8,6 +8,7 @@ import type { BusinessSearchResult } from "./types";
 import {
   makeLocationKey,
   normalizeLocationText,
+  canonicalMunicipalityName,
 } from "../../lib/location";
 
 export type SearchLocation = {
@@ -172,6 +173,12 @@ export async function loadBrazilianMunicipalities(
   } catch (error) {
     if (signal?.aborted) throw new DOMException("Busca cancelada", "AbortError");
     if (cached?.values.length) return cached.values;
+    // First visit must still work if the official service is temporarily unavailable.
+    // Only load the bundled national reference on the offline path.
+    const { MUNICIPALITIES_BR } = await import("../../lib/municipalities-br.snapshot");
+    if (signal?.aborted) throw new DOMException("Busca cancelada", "AbortError");
+    const fallback = MUNICIPALITIES_BR[state.code]?.map(entry => entry[1]) ?? [];
+    if (fallback.length) return safeMunicipalities(fallback);
     throw new Error("MUNICIPALITIES_UNAVAILABLE");
   } finally {
     if (timer !== undefined) clearTimeout(timer);
@@ -180,13 +187,9 @@ export async function loadBrazilianMunicipalities(
 }
 
 export function resolveMunicipality(value: string, municipalities: string[]) {
-  const normalized = normalizeLocationText(value);
+  const normalized = canonicalMunicipalityName(value);
   if (!normalized) return null;
-  return (
-    municipalities.find(
-      (city) => normalizeLocationText(city) === normalized,
-    ) ?? null
-  );
+  return municipalities.find(city => canonicalMunicipalityName(city) === normalized) ?? null;
 }
 
 export function loadSearchLocation(): SearchLocation {

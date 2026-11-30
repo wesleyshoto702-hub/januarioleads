@@ -15,7 +15,7 @@ import {
 import { resolveSearchSegment, searchTextForSegment } from "../_shared/niche-catalog.ts";
 import { geoapifyCategoryForSegment } from "../_shared/geoapify-niche-categories.ts";
 import {
-  searchGeoapifyFirst, needsGoogleSupplement, type GeoapifyBusiness,
+  searchGeoapifyFirst, needsGoogleSupplement, municipalityMatchKey, type GeoapifyBusiness,
 } from "../_shared/geoapify-search.ts";
 type BusinessSearchResult = {
   placeId: string;
@@ -544,9 +544,9 @@ function locationMatches(
   city: string,
   state: string,
 ) {
-  const expectedCity = normalize(city);
+  const expectedCity = municipalityMatchKey(city,state);
   const expectedState = normalizeBrazilianStateCode(state);
-  const actualCity = normalize(place.city);
+  const actualCity = municipalityMatchKey(place.city,state);
   const normalizedAddress = normalize(place.address);
 
   const cityMatches = actualCity
@@ -605,7 +605,7 @@ function normalizeBrazilianPhone(value: string | null | undefined) {
   if (!digits) return "";
 
   digits = digits.replace(/^0+/, "");
-  if (!digits.startsWith("55")) digits = "55" + digits;
+  if (digits.length === 10 || digits.length === 11 || !digits.startsWith("55")) digits = "55" + digits;
 
   return digits;
 }

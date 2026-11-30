@@ -26,8 +26,8 @@ export const RESULT_FILTER_OPTIONS: ReadonlyArray<readonly [ResultFilter, string
   ["phone", "Telefone informado", "Telefone presente no cadastro; número não necessariamente ativo."],
   ["email", "E-mail com formato válido", "Formato básico identificado; entrega não verificada."],
   ["whatsapp", "Número compatível com WhatsApp", "Formato brasileiro compatível; não confirma conta ativa no WhatsApp."],
-  ["with-site", "Site identificado", "Site informado pela fonte; não comprova que a página funcione ou pertença à empresa."],
-  ["without-site", "Site não identificado", "Não há site informado nesta fonte; a empresa pode ter um site."],
+  ["with-site", "Site identificado", "Endereço de site próprio identificado pela fonte; não confirma funcionamento nem titularidade."],
+  ["without-site", "Site não identificado", "Nenhum site próprio identificado; redes sociais e links de contato não contam como site próprio. A empresa ainda pode ter um site."],
   ["with-instagram", "Instagram com alta confiança", "Perfil marcado com alta confiança; não comprova titularidade oficial."],
   ["without-instagram", "Instagram não confirmado", "Inclui perfis candidatos, não pesquisados e sem confirmação; não prova ausência de Instagram."],
 ];

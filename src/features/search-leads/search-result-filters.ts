@@ -7,7 +7,7 @@
 import type { LeadStatus } from "../leads/remote-leads.ts";
 import type { LeadChanceResult } from "../lead-chance/lead-chance.ts";
 import { normalizeBrazilianPhone, type ExistingLeadIdentity } from "./identity.ts";
-import { hasUsableBusinessEmail } from "./business-contact.ts";
+import { hasUsableBusinessEmail, hasUsableBusinessWebsite } from "./business-contact.ts";
 import { isValidWhatsAppPhone } from "../../lib/whatsapp.ts";
 import type { BusinessSearchResult } from "./types.ts";
 
@@ -60,9 +60,9 @@ export const DEFAULT_RESULT_FILTERS: ResultFilterState = {
 
 
 export function normalizedBusinessPhone(business: BusinessSearchResult) {
-  return normalizeBrazilianPhone(
-    business.phone?.trim() || business.internationalPhone?.trim(),
-  );
+  const local=normalizeBrazilianPhone(business.phone);
+  const international=normalizeBrazilianPhone(business.internationalPhone);
+  return isValidWhatsAppPhone(local)?local:isValidWhatsAppPhone(international)?international:local||international;
 }
 
 /** A phone reported by a provider is NOT evidence of a live number. */
@@ -80,7 +80,7 @@ export function hasUsableWhatsApp(business: BusinessSearchResult) {
 }
 
 export function hasIdentifiedWebsite(business: BusinessSearchResult) {
-  return Boolean(business.website?.trim());
+  return hasUsableBusinessWebsite(business.website);
 }
 
 export function hasConfirmedInstagram(business: BusinessSearchResult) {

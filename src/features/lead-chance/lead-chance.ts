@@ -1,3 +1,7 @@
+import { hasUsableBusinessWebsite } from "../search-leads/business-contact.ts";
+import { normalizeBrazilianPhone } from "../search-leads/identity.ts";
+import { isValidWhatsAppPhone } from "../../lib/whatsapp.ts";
+
 export type LeadChanceInput = {
   website?: string | null | undefined;
   instagram?: string | null | undefined;
@@ -83,14 +87,14 @@ export function calculateLeadChance(
   const breakdown: LeadChanceReason[] = [];
   let score: number = LEAD_CHANCE_WEIGHTS.base;
 
-  const hasSite = Boolean(business.website?.trim());
+  const hasSite = hasUsableBusinessWebsite(business.website);
   // Missing confidence is NOT a confirmation of ownership.
   const hasInstagram = Boolean(
     business.instagram?.trim() &&
     business.instagramConfidence === "high" &&
     !business.instagramNeedsReview,
   );
-  const hasPhone = Boolean(business.phone?.trim() || business.internationalPhone?.trim());
+  const hasPhone = [business.phone,business.internationalPhone].some(phone=>isValidWhatsAppPhone(normalizeBrazilianPhone(phone)));
   const reviews =
     typeof business.reviewCount === "number" && business.reviewCount > 0 ? business.reviewCount : 0;
 
@@ -107,7 +111,7 @@ export function calculateLeadChance(
     pushReason(
       breakdown,
       "contact",
-      "Telefone identificado",
+      "Telefone com formato compatível",
       LEAD_CHANCE_WEIGHTS.contactIdentified,
     );
   } else {
@@ -115,7 +119,7 @@ export function calculateLeadChance(
     pushReason(
       breakdown,
       "contact",
-      "Telefone/WhatsApp não identificado",
+      "Telefone compatível não identificado",
       LEAD_CHANCE_WEIGHTS.noPhoneContact,
     );
   }

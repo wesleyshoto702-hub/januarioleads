@@ -722,8 +722,9 @@ export function SearchLeadsView({
     if (!searchRequestGateRef.current.isCurrent(requestId)) return;
     searchRequestGateRef.current.finish(requestId);
 
-    if (!response.ok) {
-      if (!append && (response.code === "QUOTA" || response.code === "REQUEST_FAILED")) {
+    if (!response.ok || (!append && response.results.length===0)) {
+      if (!append && (response.ok || response.code === "QUOTA" || response.code === "REQUEST_FAILED" ||
+          response.code === "NOT_CONFIGURED" || response.code === "BILLING_REQUIRED" || response.code === "API_NOT_ENABLED")) {
         const cached = await withSearchDeadline(
           fetchCachedPlacesSearchSample(location, segment),
           5_000,
@@ -745,9 +746,9 @@ export function SearchLeadsView({
           setLeadStatusFilter("all");
           setScreen("results");
           setSearchNotice(
-            response.code === "QUOTA"
+            !response.ok && response.code === "QUOTA"
               ? `A consulta atingiu um limite temporário. Mostrando ${eligible.results.length} resultados salvos da última busca (${checkedAt}).`
-              : `A busca ao vivo está indisponível. Exibindo ${eligible.results.length} resultados antigos de fonte aberta, salvos em ${checkedAt}; confirme os dados antes de contatar as empresas.`,
+              : `A busca ao vivo não retornou novos resultados disponíveis. Exibindo ${eligible.results.length} resultados anteriores de fonte aberta, salvos em ${checkedAt}; confirme os dados antes de contatar as empresas.`,
           );
           setRecentSearches(
             storeRecentSearch({
@@ -759,8 +760,10 @@ export function SearchLeadsView({
         }
       }
 
-      setError({ code: response.code, message: response.message });
-      return;
+      if(!response.ok){
+        setError({ code: response.code, message: response.message });
+        return;
+      }
     }
 
     const uniqueResults=mergeSearchPageResults(
