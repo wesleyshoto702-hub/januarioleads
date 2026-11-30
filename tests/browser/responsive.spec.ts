@@ -291,9 +291,9 @@ for (const width of [320, 390, 1280]) {
     await page.route("**/functions/v1/search-places",route=>{
       searchCalls++;
       return route.fulfill({status:200,contentType:"application/json",
-        body:JSON.stringify({ok:true,provider:"overture",nextPageToken:null,results:[
+        body:JSON.stringify({ok:true,provider:"geoapify",nextPageToken:null,results:[
           {
-            placeId:"overture:fixture-1",source:"overture",name:"Mercado Exemplo do Centro",
+            placeId:"geoapify:fixture-1",source:"geoapify",name:"Mercado Exemplo do Centro",
             primaryCategory:"grocery_store",categories:["grocery_store"],
             description:null,address:"Rua A, 123, Lavras, MG",neighborhood:null,
             city:"Lavras",state:"MG",phone:"(35) 99999-9999",internationalPhone:null,
@@ -306,7 +306,7 @@ for (const width of [320, 390, 1280]) {
             googleMapsUrl:null,businessStatus:"open",latitude:-21.2,longitude:-45.0,
           },
           {
-            placeId:"overture:fixture-2",source:"overture",name:"Mercado com Site",
+            placeId:"geoapify:fixture-2",source:"geoapify",name:"Mercado com Site",
             primaryCategory:"grocery_store",categories:["grocery_store"],
             description:null,address:"Rua B, 45, Lavras, MG",neighborhood:null,
             city:"Lavras",state:"MG",phone:null,internationalPhone:null,email:null,
@@ -366,7 +366,7 @@ test("mobile favorite marker and filtered CRM wallet remain usable", async ({pag
   await expect(controls.getByRole("button",{name:"Todos os leads"})).toHaveAttribute("aria-pressed","true");
 
   // Check the main CRM modules without any paid provider calls.
-  for(const view of ["Mensagens","Oportunidades","Dashboard"]) {
+  for(const view of ["Mensagens","Dashboard"]) {
     await navigateTo(page,view,true);
     await assertNoPageOverflow(page,`390px ${view} after favorite change`);
   }

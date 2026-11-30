@@ -1,6 +1,5 @@
 import { hasUsableBusinessWebsite } from "../search-leads/business-contact.ts";
-import { normalizeBrazilianPhone } from "../search-leads/identity.ts";
-import { isValidWhatsAppPhone } from "../../lib/whatsapp.ts";
+import { hasPlausibleBrazilianPhone } from "../../lib/brazilian-phone.ts";
 
 export type LeadChanceInput = {
   website?: string | null | undefined;
@@ -94,7 +93,7 @@ export function calculateLeadChance(
     business.instagramConfidence === "high" &&
     !business.instagramNeedsReview,
   );
-  const hasPhone = [business.phone,business.internationalPhone].some(phone=>isValidWhatsAppPhone(normalizeBrazilianPhone(phone)));
+  const hasPhone = [business.phone,business.internationalPhone].some(hasPlausibleBrazilianPhone);
   const reviews =
     typeof business.reviewCount === "number" && business.reviewCount > 0 ? business.reviewCount : 0;
 

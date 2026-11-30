@@ -8,7 +8,7 @@ import type { LeadStatus } from "../leads/remote-leads.ts";
 import type { LeadChanceResult } from "../lead-chance/lead-chance.ts";
 import { normalizeBrazilianPhone, type ExistingLeadIdentity } from "./identity.ts";
 import { hasUsableBusinessEmail, hasUsableBusinessWebsite } from "./business-contact.ts";
-import { isValidWhatsAppPhone } from "../../lib/whatsapp.ts";
+import { hasPlausibleBrazilianPhone } from "../../lib/brazilian-phone.ts";
 import type { BusinessSearchResult } from "./types.ts";
 
 export type ResultFilter =
@@ -62,7 +62,7 @@ export const DEFAULT_RESULT_FILTERS: ResultFilterState = {
 export function normalizedBusinessPhone(business: BusinessSearchResult) {
   const local=normalizeBrazilianPhone(business.phone);
   const international=normalizeBrazilianPhone(business.internationalPhone);
-  return isValidWhatsAppPhone(local)?local:isValidWhatsAppPhone(international)?international:local||international;
+  return hasPlausibleBrazilianPhone(business.phone)?local:hasPlausibleBrazilianPhone(business.internationalPhone)?international:local||international;
 }
 
 /** A phone reported by a provider is NOT evidence of a live number. */
@@ -72,11 +72,11 @@ export function hasIdentifiedBusinessPhone(business: BusinessSearchResult) {
 
 /** Format-only check retained for callers that explicitly require valid BR digits. */
 export function hasValidBusinessPhone(business: BusinessSearchResult) {
-  return isValidWhatsAppPhone(normalizedBusinessPhone(business));
+  return [business.phone,business.internationalPhone].some(hasPlausibleBrazilianPhone);
 }
 
 export function hasUsableWhatsApp(business: BusinessSearchResult) {
-  return isValidWhatsAppPhone(normalizedBusinessPhone(business));
+  return [business.phone,business.internationalPhone].some(hasPlausibleBrazilianPhone);
 }
 
 export function hasIdentifiedWebsite(business: BusinessSearchResult) {

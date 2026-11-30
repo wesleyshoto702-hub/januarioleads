@@ -1,4 +1,5 @@
-import { hasUsableBusinessEmail } from "../search-leads/business-contact.ts";
+import { hasUsableBusinessEmail, hasUsableBusinessWebsite } from "../search-leads/business-contact.ts";
+import { hasPlausibleBrazilianPhone } from "../../lib/brazilian-phone.ts";
 
 export type DigitalOpportunityKind =
   | "website-prospect"
@@ -30,9 +31,8 @@ export type DigitalOpportunity = {
  * are unverified until checked by a person or official website.
  */
 export function qualifyDigitalOpportunity(business: DigitalOpportunityInput): DigitalOpportunity {
-  const siteIdentified = Boolean(business.website?.trim());
-  const phoneDigits = (business.phone || business.internationalPhone || "").replace(/\D/g, "");
-  const phoneIdentified = phoneDigits.length >= 10 && phoneDigits.length <= 13;
+  const siteIdentified = hasUsableBusinessWebsite(business.website);
+  const phoneIdentified = [business.phone,business.internationalPhone].some(hasPlausibleBrazilianPhone);
   const emailIdentified = hasUsableBusinessEmail(business.email);
   const confirmedInstagram = Boolean(
     business.instagram?.trim() &&

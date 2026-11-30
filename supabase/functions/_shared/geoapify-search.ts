@@ -20,6 +20,7 @@ export type GeoapifyBusiness = {
   city: string | null;
   state: string | null;
   phone: string | null;
+  email: string | null;
   internationalPhone: string | null;
   rating: null;
   reviewCount: null;
@@ -164,6 +165,9 @@ function fromFeature(feature: GeoapifyPlace, city: string, state: string): Geoap
   const raw = record(record(p.datasource).raw);
   const phone = str(contact.phone, 80) ?? str(p.phone, 80) ??
     str(raw["contact:phone"], 80) ?? str(raw.phone, 80);
+  const emailCandidates=[contact.email,p.email,raw["contact:email"],raw.email];
+  const email=emailCandidates.map(value=>str(value,254)).find(value=>value &&
+    /^[a-z0-9._%+-]+@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/i.test(value))??null;
   const website = str(p.website, 600) ?? str(contact.website, 600) ??
     str(raw.website, 600);
   const instagram = firstProviderInstagram(
@@ -193,7 +197,7 @@ function fromFeature(feature: GeoapifyPlace, city: string, state: string): Geoap
     description: null,
     address: str(p.formatted, 300) ?? str(p.address_line1, 250),
     neighborhood: str(p.suburb, 120) ?? str(p.district, 120),
-    city, state, phone, internationalPhone: null,
+    city, state, phone, email, internationalPhone: null,
     rating: null, reviewCount: null,
     isOpenNow: null, openingHours: [],
     currentOpeningHours: null, regularOpeningHours: null,

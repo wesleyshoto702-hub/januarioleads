@@ -84,7 +84,7 @@ Deno.test("municipality is geocoded before category search and records are sourc
         place_id:"geoapify-abc",osm_type:"n",osm_id:42,
         name:"Chaveiro Lavras",country_code:"br",
         city:"Lavras",state_code:"MG",
-        contact:{phone:"(35) 99999-1111"},
+        contact:{phone:"(35) 99999-1111",email:"contato@chaveiro.example"},
         formatted:"Rua A, Centro, Lavras, MG",
         categories:["service.locksmith"],
       },
@@ -110,6 +110,7 @@ Deno.test("municipality is geocoded before category search and records are sourc
     assert(result.results[0].source==="geoapify","Data origin must be explicit");
     assert(result.results[0].googleMapsUrl===null,"No synthetic Google attribution");
     assert(result.results[0].phone==="(35) 99999-1111","Geoapify contact phone retained");
+    assert(result.results[0].email==="contato@chaveiro.example","Public unverified email retained");
   }finally{
     globalThis.fetch=original;
   }
