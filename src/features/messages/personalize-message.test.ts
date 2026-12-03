@@ -77,7 +77,7 @@ Deno.test("personalization adapts old greeting and da/do text and supports new p
     now: new Date("2026-12-03T09:00:00-03:00"),
   });
   assert(healthcare === "Conheci o trabalho da Fisioterapia uroginecológica domiciliar.",
-    "Healthcare message with a placeholder should replace 'de' automatically");
+    "Healthcare placeholder should replace 'de' automatically");
 
   const literalHealthcare = personalizeMessage(
     "Conheci o trabalho de Fisioterapia uroginecológica domiciliar.",
@@ -88,6 +88,5 @@ Deno.test("personalization adapts old greeting and da/do text and supports new p
     },
   );
   assert(literalHealthcare === "Conheci o trabalho da Fisioterapia uroginecológica domiciliar.",
-    "Healthcare message with a literal company name should replace 'de' automatically");
-
+    "A literal company name should also replace 'de' automatically");
 });

@@ -87,8 +87,9 @@ function greetingForPosition(text: string, offset: number, greeting: string) {
 }
 
 /**
- * Supports {saudacao}/{artigo}/{empresa} and old saved templates containing
- * fixed greetings or "da {empresa}" / "do {empresa}" text.
+ * Supports {saudacao}/{artigo}/{empresa}, existing saved templates with fixed
+ * greetings, and article correction whether {empresa} is a placeholder or a
+ * literal company name in the saved message.
  */
 export function personalizeMessage(
   templateText: string,
@@ -109,26 +110,41 @@ export function personalizeMessage(
       greetingForPosition(fullText, offset, greeting)
   );
 
-  // Existing custom messages often use "da {empresa}". Make that phrase
-  // follow the selected/recognized establishment gender automatically.
+  // Adapt old templates that use an article immediately before {empresa}.
   message = message.replace(/\b(da|do|de)(\s+)(?=\{empresa\})/gi, article + "$2");
   message = message.replace(/\{artigo\}/gi, article);
   message = message.replace(/\{empresa\}/gi, options.company);
 
-  // Also adapt templates where the company name was typed directly instead
-  // of using {empresa}; those messages previously kept a stale "de".
+  // Also adapt saved templates where the company name was typed literally.
+  // This keeps a stale "de Fisioterapia..." from surviving personalization.
   const companyName = options.company.trim();
   if (companyName) {
-    const escapedCompanyName = companyName.replace(/[.*+?^${}()|[\]\\]/g, "\\  message = message.replace(/\{artigo\}/gi, article);
-  return message.replace(/\{empresa\}/gi, options.company);");
-    const articleBeforeLiteralCompany = new RegExp(
-      `\\\\b(da|do|de)(\\\\s+)${escapedCompanyName}(?=$|[\\\\s.,!?;:])`,
-      "gi",
-    );
-    message = message.replace(
-      articleBeforeLiteralCompany,
-      (_match, spacing: string) => article + spacing + companyName,
-    );
+    let cursor = 0;
+    while (cursor < message.length) {
+      const companyIndex = message.toLocaleLowerCase("pt-BR")
+        .indexOf(companyName.toLocaleLowerCase("pt-BR"), cursor);
+      if (companyIndex < 0) break;
+
+      const companyEnd = companyIndex + companyName.length;
+      const nextCharacter = message[companyEnd] ?? "";
+      if (nextCharacter && /[A-Za-zÀ-ÖØ-öø-ÿ0-9]/.test(nextCharacter)) {
+        cursor = companyEnd;
+        continue;
+      }
+
+      const prefix = message.slice(0, companyIndex);
+      const articleMatch = /(^|\s)(da|do|de)(\s+)$/i.exec(prefix);
+      if (articleMatch) {
+        const replaceAt = prefix.length - articleMatch[0].length;
+        const correctedPrefix =
+          prefix.slice(0, replaceAt) + articleMatch[1] + article + articleMatch[3];
+        message = correctedPrefix + message.slice(companyIndex);
+        cursor = correctedPrefix.length + companyName.length;
+      } else {
+        cursor = companyEnd;
+      }
+    }
   }
+
   return message;
 }
