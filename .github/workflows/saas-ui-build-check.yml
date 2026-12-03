@@ -31,6 +31,8 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - name: Instalar dependências
         run: bun install --frozen-lockfile
+      - name: Testar personalização automática de mensagens
+        run: bunx deno test src/features/messages/personalize-message.test.ts
       - name: Verificar TypeScript
         run: bun run typecheck
       - name: Compilar frontend

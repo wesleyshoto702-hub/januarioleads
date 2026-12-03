@@ -1,0 +1,119 @@
+export type CompanyArticleMode = "auto" | "da" | "do";
+
+type PersonalizeMessageOptions = {
+  company: string;
+  segment?: string | null;
+  articleMode?: CompanyArticleMode;
+  now?: Date;
+};
+
+const FEMININE_BUSINESS_WORDS = [
+  "acaiteria", "academia", "agencia", "barbearia", "cafeteria",
+  "casa", "clinica", "confeitaria", "consultoria", "doceria",
+  "empresa", "escola", "farmacia", "floricultura", "hamburgueria",
+  "imobiliaria", "lavanderia", "loja", "oficina", "otica",
+  "padaria", "pastelaria", "pizzaria", "pousada", "sorveteria",
+  "transportadora",
+];
+
+const MASCULINE_BUSINESS_WORDS = [
+  "acougue", "atelie", "bar", "centro", "consultorio",
+  "coworking", "escritorio", "estudio", "hotel", "laboratorio",
+  "mercado", "posto", "pub", "restaurante", "resort", "salao",
+  "studio", "supermercado",
+];
+
+function normalizeBusinessText(value: string | null | undefined) {
+  return (value ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase("pt-BR")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .replace(/\s+/g, " ");
+}
+
+function includesBusinessWord(value: string, word: string) {
+  return (" " + value + " ").includes(" " + word + " ");
+}
+
+function articleFromDescriptor(value: string): "da" | "do" | null {
+  const normalized = normalizeBusinessText(value);
+  if (!normalized) return null;
+
+  const descriptors = [
+    ...FEMININE_BUSINESS_WORDS.map((word) => ({ word, article: "da" as const })),
+    ...MASCULINE_BUSINESS_WORDS.map((word) => ({ word, article: "do" as const })),
+  ].sort((a, b) => b.word.length - a.word.length);
+
+  for (const descriptor of descriptors) {
+    if (includesBusinessWord(normalized, descriptor.word)) return descriptor.article;
+  }
+  return null;
+}
+
+/**
+ * The selected business segment is the strongest signal. When it is generic
+ * or unavailable, known establishment words in the company name are used.
+ * Unknown names return "de", avoiding a guessed grammatical gender.
+ */
+export function inferCompanyArticle(
+  company: string,
+  segment?: string | null,
+): "da" | "do" | "de" {
+  return articleFromDescriptor(segment ?? "") ??
+    articleFromDescriptor(company) ??
+    "de";
+}
+
+/** Uses Brasilia civil time even when the computer has another time zone. */
+export function getBrasiliaGreeting(now: Date = new Date()): "Bom dia" | "Boa tarde" | "Boa noite" {
+  const hourText = new Intl.DateTimeFormat("pt-BR", {
+    timeZone: "America/Sao_Paulo",
+    hour: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(now).find((part) => part.type === "hour")?.value;
+  const hour = Number(hourText);
+  if (hour >= 6 && hour < 12) return "Bom dia";
+  if (hour >= 12 && hour < 18) return "Boa tarde";
+  return "Boa noite";
+}
+
+function greetingForPosition(text: string, offset: number, greeting: string) {
+  const before = text.slice(0, offset).trimEnd();
+  const beginsNewSentence = !before || /[.!?]$/.test(before);
+  return beginsNewSentence ? greeting : greeting.toLocaleLowerCase("pt-BR");
+}
+
+/**
+ * Supports {saudacao}/{artigo}/{empresa} and old saved templates containing
+ * fixed greetings or "da {empresa}" / "do {empresa}" text.
+ */
+export function personalizeMessage(
+  templateText: string,
+  options: PersonalizeMessageOptions,
+): string {
+  const greeting = getBrasiliaGreeting(options.now);
+  const inferred = inferCompanyArticle(options.company, options.segment);
+  const article = options.articleMode === "da" || options.articleMode === "do"
+    ? options.articleMode
+    : inferred;
+
+  let message = templateText.replace(/\{saudacao\}/gi,
+    (_match, offset: number, fullText: string) =>
+      greetingForPosition(fullText, offset, greeting)
+  );
+
+  // Migrate existing user-created greetings at render/send time without
+  // changing the saved template itself.
+  message = message.replace(/\b(bom dia|boa tarde|boa noite)\b/gi,
+    (_match, _oldGreeting: string, offset: number, fullText: string) =>
+      greetingForPosition(fullText, offset, greeting)
+  );
+
+  // Existing custom messages often use "da {empresa}". Make that phrase
+  // follow the selected/recognized establishment gender automatically.
+  message = message.replace(/\b(da|do|de)(\s+)(?=\{empresa\})/gi, article + "$2");
+  message = message.replace(/\{artigo\}/gi, article);
+  return message.replace(/\{empresa\}/gi, options.company);
+}

@@ -10,9 +10,9 @@ export type MessageTemplate = {
 };
 
 export const DEFAULT_MESSAGE_TEXTS = [
-  "Olá! Meu nome é Wesley. Conheci um pouco do trabalho da {empresa} e gostaria de saber se teriam interesse em ter um site profissional para a empresa.",
-  "Olá! Trabalho com criação de sites e landing pages para negócios e queria apresentar uma ideia que poderia fortalecer a presença online da {empresa}.",
-  "Olá! Tudo bem? Trabalho desenvolvendo sites para empresas e gostaria de saber se vocês teriam interesse em conhecer uma proposta para a {empresa}.",
+  "Olá, {saudacao}! Meu nome é Wesley. Conheci um pouco do trabalho {artigo} {empresa} e gostaria de saber se teriam interesse em ter um site profissional para a empresa.",
+  "Olá, {saudacao}! Trabalho com criação de sites e landing pages para negócios e queria apresentar uma ideia que poderia fortalecer a presença online {artigo} {empresa}.",
+  "Olá, {saudacao}! Tudo bem? Trabalho desenvolvendo sites para empresas e gostaria de saber se vocês teriam interesse em conhecer uma proposta para {empresa}.",
 ];
 
 export const DEFAULT_MESSAGE_TEMPLATES: MessageTemplate[] =

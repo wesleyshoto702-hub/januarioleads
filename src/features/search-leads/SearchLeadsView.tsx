@@ -92,6 +92,7 @@ export type SearchMessageTarget = {
   id?: string;
   company: string;
   phone: string;
+  segment?: string;
 };
 
 const SEARCH_LEADS_SESSION_KEY = "leadflow:search-leads-session:v1";
@@ -1346,6 +1347,7 @@ export function SearchLeadsView({
             onMessage({
               company: target.company,
               phone: target.phone,
+              segment: resultsSegment,
               ...(leadId ? { id: leadId } : {}),
             });
           }}
@@ -1575,6 +1577,7 @@ function BusinessCard({
               onMessage({
                 company: business.name,
                 phone: commercialPhone,
+                segment: segmentLabel,
                 ...(existingLead?.id ? { id: existingLead.id } : {}),
               })
             }

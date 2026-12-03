@@ -170,7 +170,7 @@ export function MessagesView({
             {kind === "follow_up"
               ? "Salve um texto para retomar o contato com empresas que estão aguardando resposta."
               : "Salve uma mensagem para o primeiro contato com a empresa."}
-            {" "}Use <code>{"{empresa}"}</code> para incluir o nome do lead automaticamente.
+            {" "}Use <code>{"{empresa}"}</code>, <code>{"{saudacao}"}</code> e <code>{"{artigo}"}</code> para personalizar automaticamente. A saudação acompanha Brasília; o artigo usa o segmento/nome da empresa.
           </p>
         </div>
         <form className="message-compose-card" onSubmit={saveDraft}>
@@ -229,8 +229,7 @@ export function MessagesView({
           <p className="eyebrow">ATALHOS DE ABORDAGEM</p>
           <h1>Mensagens</h1>
           <p className="subtitle">
-            Gerencie mensagens iniciais e follow-ups separadamente. Use <code>{"{empresa}"}</code>{" "}
-            para inserir o nome do lead; suas favoritas ficam em primeiro lugar em cada categoria.
+            Gerencie mensagens iniciais e follow-ups separadamente. Use <code>{"{empresa}"}</code>, <code>{"{saudacao}"}</code> e <code>{"{artigo}"}</code> para personalizar o texto; suas favoritas ficam em primeiro lugar em cada categoria.
           </p>
         </div>
         <div className="messages-page-actions">
