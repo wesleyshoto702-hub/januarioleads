@@ -71,12 +71,23 @@ Deno.test("personalization adapts old greeting and da/do text and supports new p
   assert(newPreview === "Bom dia! Conheci o trabalho da Clínica São João.",
     "New placeholders should adapt");
 
-  const healthcare = personalizeMessage("Conheci o trabalho da {empresa}.", {
+  const healthcare = personalizeMessage("Conheci o trabalho de {empresa}.", {
     company: "Fisioterapia uroginecológica domiciliar",
     segment: "Fisioterapia",
     now: new Date("2026-12-03T09:00:00-03:00"),
   });
   assert(healthcare === "Conheci o trabalho da Fisioterapia uroginecológica domiciliar.",
-    "Healthcare prospecting message should be ready automatically");
+    "Healthcare message with a placeholder should replace 'de' automatically");
+
+  const literalHealthcare = personalizeMessage(
+    "Conheci o trabalho de Fisioterapia uroginecológica domiciliar.",
+    {
+      company: "Fisioterapia uroginecológica domiciliar",
+      segment: "Saúde",
+      now: new Date("2026-12-03T09:00:00-03:00"),
+    },
+  );
+  assert(literalHealthcare === "Conheci o trabalho da Fisioterapia uroginecológica domiciliar.",
+    "Healthcare message with a literal company name should replace 'de' automatically");
 
 });

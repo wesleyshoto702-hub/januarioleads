@@ -113,5 +113,22 @@ export function personalizeMessage(
   // follow the selected/recognized establishment gender automatically.
   message = message.replace(/\b(da|do|de)(\s+)(?=\{empresa\})/gi, article + "$2");
   message = message.replace(/\{artigo\}/gi, article);
-  return message.replace(/\{empresa\}/gi, options.company);
+  message = message.replace(/\{empresa\}/gi, options.company);
+
+  // Also adapt templates where the company name was typed directly instead
+  // of using {empresa}; those messages previously kept a stale "de".
+  const companyName = options.company.trim();
+  if (companyName) {
+    const escapedCompanyName = companyName.replace(/[.*+?^${}()|[\]\\]/g, "\\  message = message.replace(/\{artigo\}/gi, article);
+  return message.replace(/\{empresa\}/gi, options.company);");
+    const articleBeforeLiteralCompany = new RegExp(
+      `\\\\b(da|do|de)(\\\\s+)${escapedCompanyName}(?=$|[\\\\s.,!?;:])`,
+      "gi",
+    );
+    message = message.replace(
+      articleBeforeLiteralCompany,
+      (_match, spacing: string) => article + spacing + companyName,
+    );
+  }
+  return message;
 }
