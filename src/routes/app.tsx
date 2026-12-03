@@ -811,10 +811,12 @@ function LeadFlowApp() {
     void markLeadUpdatesSeen(lead.id);
   }
 
-  function openNewLead() {
+  function openNewLead(
+    prefill: Partial<Pick<LeadForm, "segment" | "city" | "state" | "notes">> = {},
+  ) {
     setEditingLead(null);
     setLeadLocationError("");
-    setForm({ ...EMPTY_FORM, firstContact: crmToday() });
+    setForm({ ...EMPTY_FORM, ...prefill, firstContact: crmToday() });
     setLeadModal(true);
   }
 
@@ -1741,6 +1743,15 @@ function LeadFlowApp() {
           mode={searchMode}
           onModeChange={setSearchMode}
           onAddLead={addFoundLeadConfirmed}
+          onAddManually={(segment, location) =>
+            openNewLead({
+              segment,
+              city: location.city,
+              state: location.state,
+              notes:
+                "Confira nome, telefone e endereço em uma fonte independente antes do primeiro contato.",
+            })
+          }
           onPresenceDiscovered={applyPresenceToLead}
           onMessage={openMessageComposer}
         />
