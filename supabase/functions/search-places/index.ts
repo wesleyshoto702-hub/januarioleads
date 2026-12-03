@@ -6,7 +6,8 @@ import {
 import { runReservedExternalCall } from "../_shared/external-provider-execution.ts";
 import { selectInternalSupabaseCredential } from "../_shared/internal-supabase-credential.ts";
 import type { OpeningHoursSnapshot } from "../_shared/open-now.ts";
-import { parseSearchContinuation } from "../_shared/search-continuation.ts";
+import { buildSearchContinuationToken, parseSearchContinuation } from "../_shared/search-continuation.ts";
+import { searchOverture } from "../_shared/overture-search.ts";
 import { providerInstagramCandidate, type PublicInstagramCandidate } from "../_shared/public-instagram-candidate.ts";
 import {
   findBrazilianState,
@@ -248,10 +249,14 @@ function externalSearchDailyCap(provider: ExternalSearchProvider, segmentSearch 
   const productionSegment = segmentSearch && Deno.env.get("SUPABASE_URL")?.replace(/\/$/, "") === "https://czkazbianiflhldenhcj.supabase.co";
   // Production segment search has explicit DB budget authorization; missing
   // environment switches use bounded defaults. Explicit switches still win.
-  return approvedExternalPlacesDailyCap(
-    provider, raw ?? (productionSegment ? (google ? "5" : "50") : undefined),
-    Deno.env.get("GOOGLE_PLACES_SPEND_APPROVED") ?? (productionSegment ? "true" : undefined)
-  );
+  const googleSpendApproved =
+    Deno.env.get("GOOGLE_PLACES_SPEND_APPROVED") ?? (productionSegment ? "true" : undefined);
+  // User-approved production Google search ceiling: 20 requests/day.
+  // The database separately enforces per-user, project and monthly limits.
+  const approvedCap = google && productionSegment && googleSpendApproved === "true"
+    ? "20"
+    : raw ?? (productionSegment ? "50" : undefined);
+  return approvedExternalPlacesDailyCap(provider, approvedCap, googleSpendApproved);
 }
 
 async function claimExternalSearchCall(
@@ -1075,87 +1080,165 @@ async function runSegmentSearch(
 
   const query = (searchTextForSegment(segment.trim()) ?? segment.trim()) +
     " em " + location.city + ", " + stateName(location.state) + ", Brasil";
-  // Only explicitly namespaced Google continuation may reserve Google quota.
-  // Unknown tokens are rejected above; they must NEVER trigger a paid lookup.
+
+  // Backward compatibility for old sessions with a Google-only cursor.
   if (continuation.kind === "google") {
     if (!googleApiKey) {
       return failure("NOT_CONFIGURED", "A pesquisa complementar Google não está configurada.", 503);
     }
-    const searched = await textSearch(googleApiKey, query, 20, continuation.value,userId,true);
+    const searched = await textSearch(googleApiKey, query, 20, continuation.value, userId, true);
     if (!searched.ok) return searched.response;
     return json({
       ok: true,
-      results: searched.results.filter(b=>locationMatches(b,location.city,location.state)),
+      results: searched.results.filter(b => locationMatches(b, location.city, location.state)),
       nextPageToken: searched.nextPageToken ? "google:" + searched.nextPageToken : null,
       provider: "google_places",
     });
   }
-  // Overture stays in the database as an archive. No live query or
-  // continuation may read it in the personal prospecting flow.
-  if (continuation.kind === "overture") {
-    return failure("INVALID_REQUEST", "Esta página é de uma fonte arquivada. Inicie uma nova busca.", 400);
-  }
-
-  const offset = continuation.kind === "geoapify" ? continuation.offset : 0;
-  if (!Number.isInteger(offset) || offset < 0 || offset > 80 || offset % 20 !== 0) {
-    return failure("INVALID_REQUEST","Token da pesquisa Geoapify inválido.",400);
-  }
 
   const geoApiKey = Deno.env.get("GEOAPIFY_API_KEY");
-  // Unsupported niches must not reserve a Geoapify quota slot.
   const geoAllowed = Boolean(geoapifyCategoryForSegment(segment)) &&
-    Boolean(geoApiKey?.trim()) && externalSearchDailyCap("geoapify",true)>0;
-  const geo = geoAllowed
-    ? await searchGeoapifyFirst({
-        apiKey: geoApiKey,
-        segment, city: location.city, state: location.state, offset,
-        reserveCredit:(operation)=>claimExternalSearchCall("geoapify",userId,operation,true),
-      })
-    : { ok: false as const, reason: "NOT_CONFIGURED" as const };
-  // A Geoapify continuation does not restart Google or duplicate first pages.
-  if (continuation.kind === "geoapify") {
-    if (!geo.ok) return failure("REQUEST_FAILED",
-      "Não foi possível carregar esta página de resultados agora.",503);
+    Boolean(geoApiKey?.trim()) && externalSearchDailyCap("geoapify", true) > 0;
+
+  // Backward compatibility for already-open individual provider pages.
+  if (continuation.kind === "overture") {
+    const overture = await searchOverture({
+      segment, city: location.city, state: location.state, offset: continuation.offset,
+    }, adminRest);
+    if (!overture.ok) {
+      return failure("REQUEST_FAILED", "Não foi possível carregar esta página do Overture agora.", 503);
+    }
     return json({
-      ok: true, results: geo.results,
-      nextPageToken: geo.nextPageToken, provider: "geoapify",
+      ok: true,
+      results: overture.results,
+      nextPageToken: overture.nextPageToken,
+      provider: "overture",
     });
   }
 
-  const openResults = geo.ok ? geo.results : [];
-  const geoPage = geo.ok ? geo.nextPageToken : null;
-  // Geoapify first; Google Places fills gaps in coverage or contact quality.
-  // Never use the archived Overture table to mask provider errors.
-  if (geo.ok && !needsGoogleSupplement(openResults)) {
-    return json({ok:true,results:openResults,nextPageToken:geoPage,provider:"geoapify"});
-  }
-  const googleAllowed = Boolean(googleApiKey?.trim()) && externalSearchDailyCap("google_places",true)>0;
-  if (!googleAllowed) {
-    if (geo.ok) return json({
-      ok:true,results:openResults,nextPageToken:geoPage,provider:"geoapify",
-      providerNotice:"Consulta Google indisponível ou desativada pelo controle de custos.",
+  if (continuation.kind === "geoapify") {
+    if (!geoAllowed) {
+      return failure("NOT_CONFIGURED", "A consulta Geoapify não está disponível neste momento.", 503);
+    }
+    const geo = await searchGeoapifyFirst({
+      apiKey: geoApiKey,
+      segment, city: location.city, state: location.state, offset: continuation.offset,
+      reserveCredit: (operation) => claimExternalSearchCall("geoapify", userId, operation, true),
     });
-    return failure("NOT_CONFIGURED",
-      "Geoapify não retornou uma consulta válida e Google Places está desativado ou sem configuração. Verifique as chaves e limites dos provedores.",503);
-  }
-  const searched = await textSearch(googleApiKey!,query,20,undefined,userId,true)
-    .catch(() => ({ok:false as const,response:failure("REQUEST_FAILED",
-      "A consulta Google Places não respondeu a tempo.",503)}));
-  if (!searched.ok) {
-    if (openResults.length) return json({
-      ok:true,results:openResults,nextPageToken:geoPage,provider:"geoapify",
-      providerNotice:"Google Places está temporariamente indisponível; exibimos os resultados Geoapify.",
+    if (!geo.ok) {
+      return failure("REQUEST_FAILED", "Não foi possível carregar esta página do Geoapify agora.", 503);
+    }
+    return json({
+      ok: true,
+      results: geo.results,
+      nextPageToken: geo.nextPageToken,
+      provider: "geoapify",
     });
-    return searched.response;
   }
-  const filteredGoogle = searched.results.filter(b=>locationMatches(b,location.city,location.state));
-  const results = mergeProviderResults(openResults,filteredGoogle);
-  const provider = openResults.length > 0 && filteredGoogle.length > 0
-    ? "mixed" : openResults.length > 0 ? "geoapify" : "google_places";
+
+  // First page uses the private Overture catalogue and Geoapify together.
+  // Combined cursors keep both open-data pages alive independently.
+  const overtureOffset = continuation.kind === "first"
+    ? 0
+    : continuation.kind === "combined"
+      ? continuation.overtureOffset
+      : null;
+  const geoOffset = continuation.kind === "first"
+    ? 0
+    : continuation.kind === "combined"
+      ? continuation.geoapifyOffset
+      : null;
+  const googleCursor = continuation.kind === "combined"
+    ? continuation.googleValue
+    : null;
+
+  const [overtureOutcome, geoOutcome] = await Promise.all([
+    overtureOffset !== null
+      ? searchOverture({
+          segment, city: location.city, state: location.state, offset: overtureOffset,
+        }, adminRest)
+      : Promise.resolve(null),
+    geoOffset !== null && geoAllowed
+      ? searchGeoapifyFirst({
+          apiKey: geoApiKey,
+          segment, city: location.city, state: location.state, offset: geoOffset,
+          reserveCredit: (operation) => claimExternalSearchCall("geoapify", userId, operation, true),
+        })
+      : Promise.resolve(null),
+  ]);
+
+  const overtureResults = overtureOutcome?.ok ? overtureOutcome.results : [];
+  const geoResults = geoOutcome?.ok ? geoOutcome.results : [];
+  const openResults = mergeProviderResults(overtureResults, geoResults);
+
+  // Google is the paid last resort, after both Overture and Geoapify.
+  const shouldSupplementGoogle = googleCursor !== null ||
+    (continuation.kind === "first" && needsGoogleSupplement(openResults));
+  const googleAllowed = Boolean(googleApiKey?.trim()) &&
+    externalSearchDailyCap("google_places", true) > 0;
+  let googleResults: BusinessSearchResult[] = [];
+  let googleNextPageToken: string | null = null;
+  let providerNotice: string | undefined;
+
+  if (shouldSupplementGoogle && googleAllowed) {
+    const searched = await textSearch(
+      googleApiKey!, query, 20, googleCursor ?? undefined, userId, true,
+    ).catch(() => ({
+      ok: false as const,
+      response: failure("REQUEST_FAILED", "A consulta Google Places não respondeu a tempo.", 503),
+    }));
+
+    if (searched.ok) {
+      googleResults = searched.results.filter(b =>
+        locationMatches(b, location.city, location.state)
+      );
+      googleNextPageToken = searched.nextPageToken;
+    } else if (openResults.length) {
+      providerNotice = searched.response.status === 429
+        ? "O limite diário do Google Places foi atingido; exibimos os resultados do Overture e Geoapify."
+        : "O complemento Google Places está indisponível; exibimos os resultados do Overture e Geoapify.";
+    } else {
+      return searched.response;
+    }
+  } else if (shouldSupplementGoogle && !googleAllowed) {
+    if (!openResults.length) {
+      return failure(
+        googleApiKey ? "QUOTA" : "NOT_CONFIGURED",
+        googleApiKey
+          ? "O limite diário do Google Places foi atingido e as fontes Overture/Geoapify não retornaram resultados."
+          : "Google Places não está configurado e Overture/Geoapify não retornaram resultados.",
+        googleApiKey ? 429 : 503,
+      );
+    }
+    providerNotice = "O Google Places não foi consultado; exibimos os resultados do Overture e Geoapify.";
+  }
+
+  const results = mergeProviderResults(openResults, googleResults);
+  const nextOvertureOffset = overtureOutcome?.ok && overtureOutcome.nextPageToken
+    ? (overtureOffset ?? 0) + 20
+    : null;
+  const nextGeoapifyOffset = geoOutcome?.ok && geoOutcome.nextPageToken
+    ? (geoOffset ?? 0) + 20
+    : null;
+  const nextPageToken = buildSearchContinuationToken({
+    overtureOffset: nextOvertureOffset,
+    geoapifyOffset: nextGeoapifyOffset,
+    googleValue: googleNextPageToken,
+  });
+
+  const providers = Array.from(new Set(
+    results.map(result => result.source).filter((source): source is "overture" | "geoapify" | "google_places" =>
+      source === "overture" || source === "geoapify" || source === "google_places"
+    ),
+  ));
+  const provider = providers.length > 1 ? "mixed" : providers[0] ?? "mixed";
+
   return json({
-    ok:true,results,
-    nextPageToken: (searched.nextPageToken ? "google:" + searched.nextPageToken : null) ?? geoPage,
+    ok: true,
+    results,
+    nextPageToken,
     provider,
+    ...(providerNotice ? { providerNotice } : {}),
   });
 }
 
