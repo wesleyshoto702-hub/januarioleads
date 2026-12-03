@@ -91,7 +91,7 @@ import { accountLocalStorage } from "../lib/account-storage";
 import { DEFAULT_USER_SETTINGS, loadUserSettings, saveUserSettings, type UserSettings } from "../features/settings/user-settings";
 import { SettingsReminders } from "../features/settings/SettingsReminders";
 import { openWhatsAppLink } from "../lib/whatsapp";
-import { personalizeMessage, type CompanyArticleMode } from "../features/messages/personalize-message";
+import { personalizeMessage } from "../features/messages/personalize-message";
 import { BRAZIL_STATES, normalizeBrazilianStateCode } from "../lib/brazil-locations";
 import { normalizeLocationText } from "../lib/location";
 
@@ -307,7 +307,6 @@ function LeadFlowApp() {
   const [sort, setSort] = useState("recent");
   const [messageLead, setMessageLead] = useState<MessageLead | null>(null);
   const [selectedMessage, setSelectedMessage] = useState<string | null>(null);
-  const [articleMode, setArticleMode] = useState<CompanyArticleMode>("auto");
   const [messageActionPending, setMessageActionPending] = useState(false);
   const [messageActionError, setMessageActionError] = useState("");
   const [pendingWhatsAppHandoff, setPendingWhatsAppHandoff] = useState<WhatsAppHandoff | null>(null);
@@ -367,7 +366,6 @@ function LeadFlowApp() {
     setMessageActionPending(false);
     setMessageActionError("");
     setPendingWhatsAppHandoff(null);
-    setArticleMode("auto");
   }, [messageLead?.id, messageLead?.company, messageLead?.followUp]);
 
   useEffect(() => {
@@ -1007,7 +1005,6 @@ function LeadFlowApp() {
     const personalized = personalizeMessage(activePickerMessage.text, {
       company: messageLead.company,
       segment: messageLead.segment,
-      articleMode,
     });
     setMessageActionError("");
     // External navigation must happen synchronously in the user click.
@@ -1963,27 +1960,6 @@ function LeadFlowApp() {
               <strong>{messageLead.company}</strong>. A conversa será aberta com o texto preenchido,
               mas nada será enviado automaticamente.
             </p>
-            {!pendingWhatsAppHandoff && (
-              <div className="message-personalization-control">
-                <label htmlFor="message-company-article">Artigo da empresa</label>
-                <select
-                  id="message-company-article"
-                  value={articleMode}
-                  onChange={(event) => setArticleMode(event.target.value as CompanyArticleMode)}
-                  disabled={messageActionPending}
-                >
-                  <option value="auto">Automático</option>
-                  <option value="da">Feminino — da</option>
-                  <option value="do">Masculino — do</option>
-                </select>
-                <small>
-                  Automático considera o segmento e o nome do estabelecimento. Quando não houver indicação segura, usa “de”.
-                </small>
-                <small>
-                  A saudação será atualizada pelo horário de Brasília no momento em que você abrir o WhatsApp.
-                </small>
-              </div>
-            )}
             {!pendingWhatsAppHandoff && <div className="message-options">
               {pickerMessages.length === 0 && (
                 <p className="modal-copy">
@@ -2007,7 +1983,6 @@ function LeadFlowApp() {
                   <p>{personalizeMessage(template.text, {
                     company: messageLead.company,
                     segment: messageLead.segment,
-                    articleMode,
                   })}</p>
                 </button>
               ))}

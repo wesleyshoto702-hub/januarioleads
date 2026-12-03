@@ -1,9 +1,6 @@
-export type CompanyArticleMode = "auto" | "da" | "do";
-
 type PersonalizeMessageOptions = {
   company: string;
   segment?: string | null | undefined;
-  articleMode?: CompanyArticleMode;
   now?: Date;
 };
 
@@ -13,7 +10,11 @@ const FEMININE_BUSINESS_WORDS = [
   "empresa", "escola", "farmacia", "floricultura", "hamburgueria",
   "imobiliaria", "lavanderia", "loja", "oficina", "otica",
   "padaria", "pastelaria", "pizzaria", "pousada", "sorveteria",
-  "transportadora",
+  "transportadora", "fisioterapia", "odontologia", "psicologia",
+  "fonoaudiologia", "nutricao", "terapia", "dermatologia",
+  "cardiologia", "pediatria", "ginecologia", "medicina",
+  "veterinaria", "estetica", "urologia", "podologia",
+  "acupuntura", "contabilidade", "advocacia",
 ];
 
 const MASCULINE_BUSINESS_WORDS = [
@@ -94,10 +95,7 @@ export function personalizeMessage(
   options: PersonalizeMessageOptions,
 ): string {
   const greeting = getBrasiliaGreeting(options.now);
-  const inferred = inferCompanyArticle(options.company, options.segment);
-  const article = options.articleMode === "da" || options.articleMode === "do"
-    ? options.articleMode
-    : inferred;
+  const article = inferCompanyArticle(options.company, options.segment);
 
   let message = templateText.replace(/\{saudacao\}/gi,
     (_match, offset: number, fullText: string) =>

@@ -939,47 +939,6 @@ select{
   padding: 20px;
 }
 
-.message-personalization-control{
-  display: grid;
-  grid-template-columns: minmax(0, auto) minmax(150px, 220px);
-  align-items: center;
-  gap: 8px 12px;
-  margin: 14px 0 16px;
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface-2);
-}
-
-.message-personalization-control label{
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.message-personalization-control select{
-  min-width: 0;
-  width: 100%;
-  padding: 9px 10px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--text);
-}
-
-.message-personalization-control small{
-  grid-column: 1 / -1;
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.45;
-}
-
-@media (max-width: 560px){
-  .message-personalization-control{
-    grid-template-columns: 1fr;
-  }
-}
-
 .message-options{
   display: grid;
   gap: 9px;

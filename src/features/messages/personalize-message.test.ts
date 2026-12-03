@@ -36,6 +36,9 @@ Deno.test("article uses the selected business segment before company-name clues"
 Deno.test("article recognizes common feminine and masculine establishment names", () => {
   assert(inferCompanyArticle("Padaria Central") === "da", "Padaria is feminine");
   assert(inferCompanyArticle("Clínica São João") === "da", "Clínica is feminine");
+  assert(inferCompanyArticle("Fisioterapia uroginecológica domiciliar") === "da",
+    "Fisioterapia is feminine, including descriptive business names");
+  assert(inferCompanyArticle("Odontologia Integrada") === "da", "Odontologia is feminine");
   assert(inferCompanyArticle("Restaurante Central") === "do", "Restaurante is masculine");
   assert(inferCompanyArticle("Escritório Silva") === "do", "Escritório is masculine");
   assert(inferCompanyArticle("Marca XPTO") === "de", "Unknown brand must not be guessed");
@@ -68,11 +71,12 @@ Deno.test("personalization adapts old greeting and da/do text and supports new p
   assert(newPreview === "Bom dia! Conheci o trabalho da Clínica São João.",
     "New placeholders should adapt");
 
-  const override = personalizeMessage("Trabalho {artigo} {empresa}.", {
-    company: "XPTO",
-    articleMode: "do",
+  const healthcare = personalizeMessage("Conheci o trabalho da {empresa}.", {
+    company: "Fisioterapia uroginecológica domiciliar",
+    segment: "Fisioterapia",
     now: new Date("2026-12-03T09:00:00-03:00"),
   });
-  assert(override === "Trabalho do XPTO.",
-    "Manual article choice should override automatic detection");
+  assert(healthcare === "Conheci o trabalho da Fisioterapia uroginecológica domiciliar.",
+    "Healthcare prospecting message should be ready automatically");
+
 });
