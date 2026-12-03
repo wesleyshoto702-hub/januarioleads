@@ -1408,7 +1408,6 @@ function LeadFlowApp() {
     return foundLeadSaveGateRef.current.run(business,async()=>{
     const duplicate = findBusinessDuplicate(business, leads);
     if (duplicate?.id) {
-      navigateTo("leads");
       return { ok: true, leadId: duplicate.id };
     }
 
@@ -1439,7 +1438,6 @@ function LeadFlowApp() {
 
     setLeads((current) => [newLead, ...current]);
     setRemoteError("");
-    navigateTo("leads");
 
     recordActivity(newLead.id, {
       type: "lead_added",
