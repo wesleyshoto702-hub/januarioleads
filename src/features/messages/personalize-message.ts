@@ -2,7 +2,7 @@ export type CompanyArticleMode = "auto" | "da" | "do";
 
 type PersonalizeMessageOptions = {
   company: string;
-  segment?: string | null;
+  segment?: string | null | undefined;
   articleMode?: CompanyArticleMode;
   now?: Date;
 };
