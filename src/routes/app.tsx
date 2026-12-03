@@ -811,12 +811,10 @@ function LeadFlowApp() {
     void markLeadUpdatesSeen(lead.id);
   }
 
-  function openNewLead(
-    prefill: Partial<Pick<LeadForm, "segment" | "city" | "state" | "notes">> = {},
-  ) {
+  function openNewLead() {
     setEditingLead(null);
     setLeadLocationError("");
-    setForm({ ...EMPTY_FORM, ...prefill, firstContact: crmToday() });
+    setForm({ ...EMPTY_FORM, firstContact: crmToday() });
     setLeadModal(true);
   }
 
@@ -1410,6 +1408,7 @@ function LeadFlowApp() {
     return foundLeadSaveGateRef.current.run(business,async()=>{
     const duplicate = findBusinessDuplicate(business, leads);
     if (duplicate?.id) {
+      navigateTo("leads");
       return { ok: true, leadId: duplicate.id };
     }
 
@@ -1440,6 +1439,7 @@ function LeadFlowApp() {
 
     setLeads((current) => [newLead, ...current]);
     setRemoteError("");
+    navigateTo("leads");
 
     recordActivity(newLead.id, {
       type: "lead_added",
@@ -1743,15 +1743,6 @@ function LeadFlowApp() {
           mode={searchMode}
           onModeChange={setSearchMode}
           onAddLead={addFoundLeadConfirmed}
-          onAddManually={(segment, location) =>
-            openNewLead({
-              segment,
-              city: location.city,
-              state: location.state,
-              notes:
-                "Confira nome, telefone e endereço em uma fonte independente antes do primeiro contato.",
-            })
-          }
           onPresenceDiscovered={applyPresenceToLead}
           onMessage={openMessageComposer}
         />

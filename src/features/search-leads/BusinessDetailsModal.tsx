@@ -95,7 +95,6 @@ export function BusinessDetailsModal({
   onNextActionSave,
   onNextActionComplete,
   onAdd,
-  onAddManually,
 }: {
   business: BusinessSearchResult;
   chance?: LeadChanceResult | null;
@@ -115,7 +114,6 @@ export function BusinessDetailsModal({
   onAdd?: (
     business: BusinessSearchResult,
   ) => Promise<BusinessAddResult> | BusinessAddResult | void;
-  onAddManually?: () => void;
 }) {
   const [presenceLoading, setPresenceLoading] = useState(false);
   const [presenceError, setPresenceError] = useState("");
@@ -720,16 +718,7 @@ export function BusinessDetailsModal({
                 )}
               </>
             )}
-            {!commercialLead && business.source === "google_places" && onAddManually && (
-              <button
-                type="button"
-                className="primary-button"
-                onClick={onAddManually}
-              >
-                Cadastrar manualmente
-              </button>
-            )}
-            {!commercialLead && business.source !== "google_places" && (onAdd || alreadyAdded) && (
+            {!commercialLead && (onAdd || alreadyAdded) && (
               <button
                 type="button"
                 className={alreadyAdded ? "secondary-button added-button" : "primary-button"}

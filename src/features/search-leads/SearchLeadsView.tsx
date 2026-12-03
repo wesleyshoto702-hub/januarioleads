@@ -262,7 +262,6 @@ function storeRecentSearch(search: RecentSearch) {
 export function SearchLeadsView({
   existingLeads,
   onAddLead,
-  onAddManually,
   onMessage,
   onPresenceDiscovered,
   mode,
@@ -273,7 +272,6 @@ export function SearchLeadsView({
     business: BusinessSearchResult,
     selectedSegment: string,
   ) => Promise<BusinessAddResult>;
-  onAddManually: (segment: string, location: SearchLocation) => void;
   onMessage: (target: SearchMessageTarget) => void;
   onPresenceDiscovered?: (leadId: string, presence: BusinessPresence) => void;
   mode: SearchMode;
@@ -1296,13 +1294,8 @@ export function SearchLeadsView({
                 onDetails={setDetails}
                 onWhatsApp={openWhatsApp}
                 onMessage={onMessage}
-                onAddManually={() => onAddManually(resultsSegment, resultsLocation)}
-                onAdd={(item) => item.source === "google_places"
-                  ? Promise.resolve({
-                      ok: false as const,
-                      message: "Use “Cadastrar manualmente” e informe dados confirmados em uma fonte independente.",
-                    })
-                  : onAddLead(withSearchLocation(item, resultsLocation), resultsSegment)
+                onAdd={(item) =>
+                  onAddLead(withSearchLocation(item, resultsLocation), resultsSegment)
                 }
               />
             ))}
@@ -1360,16 +1353,9 @@ export function SearchLeadsView({
             updateBusinessPresence(details.placeId, presence);
             if (duplicate?.id) onPresenceDiscovered?.(duplicate.id, presence);
           }}
-          onAddManually={() => {
-            setDetails(null);
-            onAddManually(resultsSegment, resultsLocation);
-          }}
-          onAdd={(item) => item.source === "google_places"
-            ? Promise.resolve({
-                ok: false as const,
-                message: "Use “Cadastrar manualmente” e informe dados confirmados em uma fonte independente.",
-              })
-            : onAddLead(withSearchLocation(item, resultsLocation), resultsSegment)}
+          onAdd={(item) =>
+            onAddLead(withSearchLocation(item, resultsLocation), resultsSegment)
+          }
         />
         );
       })()}
@@ -1445,7 +1431,6 @@ function BusinessCard({
   onWhatsApp,
   onMessage,
   onAdd,
-  onAddManually,
 }: {
   business: BusinessSearchResult;
   segmentLabel: string;
@@ -1455,7 +1440,6 @@ function BusinessCard({
   onWhatsApp: (business: BusinessSearchResult) => void;
   onMessage: (target: SearchMessageTarget) => void;
   onAdd: (business: BusinessSearchResult) => Promise<BusinessAddResult>;
-  onAddManually: () => void;
 }) {
   const commercialPhone = existingLead?.phone || business.phone || "";
   const normalizedCommercialPhone = normalizeBrazilianPhone(commercialPhone);
@@ -1605,20 +1589,10 @@ function BusinessCard({
           <button
             type="button"
             className="primary-button compact-button"
-            onClick={() => {
-              if (business.source === "google_places") {
-                onAddManually();
-                return;
-              }
-              void addBusiness();
-            }}
+            onClick={() => void addBusiness()}
             disabled={addingLead}
           >
-            {business.source === "google_places"
-              ? "Cadastrar manualmente"
-              : addingLead
-                ? "Salvando..."
-                : "Adicionar aos meus leads"}
+            {addingLead ? "Salvando..." : "Adicionar aos meus leads"}
           </button>
         )}
         {addError && <p className="business-card-save-error" role="alert">{addError}</p>}
